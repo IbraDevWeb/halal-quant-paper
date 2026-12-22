@@ -10,6 +10,7 @@ from .data import DataError, canonical, digest, strict_json, iso_time, day, dec
 from .providers import parse_companyfacts, SECTransport, NoRedirect, MAX_BYTES
 from .supervision import ROOT,EX,now
 from .calendar_check import check_calendar
+from .market_quality import price_quality, fx_quality
 
 VERSION="0.7.3"
 PILOT={"XNAS:AAPL":"0000320193","XNAS:AMD":"0000002488","XNAS:MSFT":"0000789019","XNAS:NVDA":"0001045810"}
@@ -264,6 +265,8 @@ class ProspectiveStore:
                 "raw_price_last":p["detail"]["last"] if p and p["status"]=="SUCCESS" else None,
                 "calendar_check":cal,"manual_status":rev["payload"]["status_reported"] if rev else "UNKNOWN",
                 "manual_captured_at":rev["captured_at"] if rev else None,"blockers":blockers})
+        for asset in assets:
+            asset["market_quality"]=price_quality(asset,stamp)
         # Deliberately exclude private payloads, price values, contact, keys and SEC raw facts from exported audit.
         safe_attempts=[{"id":r["id"],"source":r["source"],"instrument":r["instrument"],"utc_day":r["utc_day"],"status":r["status"],"failure_reason":r["detail"].get("reason") if r["status"]=="FAILED" and r["detail"].get("reason") in FAILURE_CODES else None} for r in rows]
         return {"version":VERSION,"as_of":stamp,"mode":"PROSPECTIVE_OBSERVATION_ONLY","public_extract":seed if public_known else None,
@@ -271,6 +274,8 @@ class ProspectiveStore:
             "fx_endpoint":"XML" if latest_fx and latest_fx["url"]==ECB_LEGACY_URL else "SDMX_CSV" if latest_fx else None,
             "fx_failure_reason":latest_fx["detail"].get("reason") if latest_fx and latest_fx["status"]=="FAILED" and latest_fx["detail"].get("reason") in FAILURE_CODES else None,
             "fx_api_reference":latest_fx["detail"] if latest_fx and latest_fx["status"]=="SUCCESS" else None,
+            "fx_quality":fx_quality(latest_fx["status"] if latest_fx else "NOT_REQUESTED",
+                latest_fx["detail"] if latest_fx and latest_fx["status"]=="SUCCESS" else None,stamp),
             "assets":assets,"attempts":safe_attempts,"assessments_recorded":count,
             "eligible_count":0,"qualified_daily_market_rows":0,"historical_conformity_qualified":0,"active_signal_count":0,
             "accounts":[{"profile":k,"status":"NOT_INITIALIZED_FOR_MARKET","planned_initial_eur":1000,"planned_monthly_eur":250,"virtual_orders":0} for k in "PEDB"],
