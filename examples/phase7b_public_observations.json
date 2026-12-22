@@ -1,0 +1,12 @@
+{
+  "mode": "PUBLICATION_EXTRACT_NOT_API",
+  "captured_at": "2026-12-22T13:21:09Z",
+  "fx": {"source":"ECB statistics","date":"2026-12-21","unit":"USD_PER_EUR","value":"1.0707","source_url":"https://www.ecb.europa.eu/stats/exchange/eurofxref/shared/pdf/2026/12/20261221.pdf","purpose":"REFERENCE_ONLY_NOT_EXECUTION"},
+  "filings": [
+    {"instrument_id":"XNAS:AAPL","cik":"0000320193","period_end":"2026-09-26","filed_on":"2026-11-03","accession":"0000320193-26-000026","form":"10-K","index_url":"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm","document_url":"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm","unit":"USD_MILLIONS","total_assets":"404548","cash_and_cash_equivalents":"36305"},
+    {"instrument_id":"XNAS:AMD","cik":"0000002488","period_end":"2026-09-26","filed_on":"2026-11-04","accession":"0000002488-26-000191","form":"10-Q","index_url":"https://www.sec.gov/Archives/edgar/data/2488/000000248826000191/0000002488-26-000191-index.htm","document_url":"https://www.sec.gov/Archives/edgar/data/2488/000000248826000191/amd-20260926.htm","unit":"USD_MILLIONS","total_assets":"94812","cash_and_cash_equivalents":"7404"},
+    {"instrument_id":"XNAS:MSFT","cik":"0000789019","period_end":"2026-09-30","filed_on":"2026-10-28","accession":"0001193125-26-436133","form":"10-Q","index_url":"https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/0001193125-26-436133-index.html","document_url":"https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm","unit":"USD_MILLIONS","total_assets":"779403","cash_and_cash_equivalents":"20281"},
+    {"instrument_id":"XNAS:NVDA","cik":"0001045810","period_end":"2026-10-25","filed_on":"2026-12-09","accession":"0001045810-26-000101","form":"10-Q","index_url":"https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.htm","document_url":"https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm","unit":"USD_MILLIONS","total_assets":"372188","cash_and_cash_equivalents":"29089"}
+  ],
+  "limits":["Manual research extract of official publications; not original API responses or independent conformity attestations.","Date of actual observation is capture time, not the publication date.","Balance sheet facts cannot independently validate AAOIFI activity, market-cap-based ratios or purification."]
+}

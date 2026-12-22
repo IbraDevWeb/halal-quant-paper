@@ -1,382 +1,230 @@
-"""Phase 6: deterministic historical backtesting & evaluation engine.
-
-Computes cashflow-adjusted TWRR, MWRR/XIRR, zero-risk-free-rate Sharpe/Sortino
-(no interest-bearing benchmark rate), Calmar, drawdown duration, turnover,
-cost drag, purification drag, walk-forward In-Sample / Out-of-Sample splits,
-and cost-sensitivity stress tests.
-
-Strictly restricted to isolated FIXTURE datasets until licensed point-in-time
-real market series, FX, corporate actions, and Shariah histories are qualified.
+"""Phase 6: retrospective reference diagnostics, PIT evidence guard,
+frozen protocol and synthetic prefix-invariance checks. No real execution.
 """
 from __future__ import annotations
-
-import copy
+from copy import deepcopy
 from datetime import date
-from decimal import Decimal
-from math import isfinite, sqrt
+from decimal import Decimal as D
 from pathlib import Path
-from statistics import mean, stdev
-from typing import Any
+from statistics import stdev
+from math import sqrt
+import hashlib,re
+from urllib.parse import urlsplit
+from .data import DataError, dec, day, iso_time, digest, strict_json
+from .analysis import read_only_db, real_audit
+from .portfolio import POLICIES, Costs, replay_check
+from .simulation import simulate
 
-from .analysis import must_dict
-from .data import DataError, digest, iso_time
-from .strategy import (
-    POLICY_ID as STRATEGY_POLICY_ID,
-    CostModel,
-    fmt_dec,
-    real_strategy_audit,
-    simulate_scenario,
-)
+VERSION="0.6.0"
+ANNUAL_YEARS=list(range(2016,2026))
+CAPS={"P":D(".50"),"E":D(".75"),"D":D(".95")}
+ONE=D(1); ZERO=D(0)
+FUND_IDS={"IE00B27YCN58","IE00B296QM64"}
+POLICY_FILES=("halal_quant/analysis.py","halal_quant/compliance.py","halal_quant/data.py","halal_quant/portfolio.py","halal_quant/simulation.py","halal_quant/backtest.py")
+EVIDENCE_TYPES={"MEMBERSHIP","CONFORMITY","ANNUAL_FINANCIALS","FUND_DOCUMENTS","DAILY_PRICE","DAILY_FX","SESSION_CALENDAR","CORPORATE_ACTION_COVERAGE","PURIFICATION"}
+GLOBAL_TYPES={"DAILY_FX","SESSION_CALENDAR"}
+PIT_POLICY="HQ-PIT-0.6.0"
 
-VERSION = "0.6.0"
-POLICY_ID = "HQ-BACKTEST-0.6.0"
-PERIODS_PER_YEAR = 12  # Monthly evaluation cadence for standard DCA schedule
-
-
-def _xirr(cashflows: list[tuple[date, float]]) -> float | None:
-    """Annualized money-weighted internal rate of return via deterministic bisection."""
-    if len(cashflows) < 2:
-        return None
-    if not (any(cf < 0 for _, cf in cashflows) and any(cf > 0 for _, cf in cashflows)):
-        return None
-    t0 = cashflows[0][0]
-    days = [(d - t0).days / 365.25 for d, _ in cashflows]
-    if max(days) <= 0:
-        return None
-
-    def npv(rate: float) -> float:
-        total = 0.0
-        for t, cf in zip(days, (c for _, c in cashflows)):
-            total += cf / ((1.0 + rate) ** t)
-        return total
-
-    lo, hi = -0.95, 5.0
-    f_lo, f_hi = npv(lo), npv(hi)
-    if not (isfinite(f_lo) and isfinite(f_hi)) or f_lo * f_hi > 0:
-        return None
-    for _ in range(100):
-        mid = (lo + hi) / 2.0
-        f_mid = npv(mid)
-        if abs(f_mid) < 1e-9 or (hi - lo) < 1e-9:
-            return mid
-        if f_lo * f_mid <= 0:
-            hi, f_hi = mid, f_mid
-        else:
-            lo, f_lo = mid, f_mid
-    return (lo + hi) / 2.0
-
-
-def _period_twrr_returns(history: list[dict[str, Any]], steps_summary: list[dict[str, Any]], *, net_of_purification: bool = False, initial_equity: float = 0.0) -> list[float]:
-    """Compute cashflow-adjusted periodic returns r_t = E_t / (E_{t-1} + C_t) - 1."""
-    if not history:
-        return []
-    key = "net_equity_after_purification_eur" if net_of_purification else "equity_eur"
-    returns: list[float] = []
-    prev_eq = initial_equity
-    for idx, snap in enumerate(history):
-        c_t = float(Decimal(steps_summary[idx]["contribution_eur"]))
-        eq_t = float(Decimal(snap[key]))
-        denom = prev_eq + c_t
-        if denom > 0:
-            returns.append(eq_t / denom - 1.0)
-        prev_eq = eq_t
-    return returns
-
-
-def _twrr_metrics(returns: list[float], total_days: int) -> dict[str, float | None]:
-    if not returns:
-        return {"cumulative_twrr_pct": None, "cagr_twrr_pct": None, "annualized_vol_pct": None, "sharpe_rf0": None, "sortino_rf0": None, "win_rate_pct": None}
-    nav = 1.0
+def check_object(x):
+    if not isinstance(x,dict):raise DataError("objet JSON requis")
+    return x
+def url_validate(s,host=None):
+    if not isinstance(s,str):raise DataError("URL requise")
+    p=urlsplit(s)
+    if p.scheme!="https" or not p.hostname or p.username or p.password or (host is not None and p.hostname!=host):
+        raise DataError("URL source invalide")
+    return s
+def num(s,lo=None,hi=None):
+    v=dec(s)
+    if (lo is not None and v<lo) or (hi is not None and v>hi):raise DataError("nombre hors domaine")
+    return v
+def pct(x):return round(float(x*100),4)
+def money_index(v):return round(float(v*100),4)
+def return_summary(returns):
+    if not returns or any(x<=-ONE for x in returns):raise DataError("rendements invalides")
+    ix=ONE;peak=ONE;maxdd=ZERO;series=[]
     for r in returns:
-        nav *= (1.0 + r)
-    cum = nav - 1.0
-    years = total_days / 365.25 if total_days > 0 else len(returns) / PERIODS_PER_YEAR
-    cagr = (nav ** (1.0 / years) - 1.0) if (years > 0 and nav > 0) else None
-    ann_vol = stdev(returns) * sqrt(PERIODS_PER_YEAR) if len(returns) >= 2 else None
-    # Rf = 0.0 explicitly (no interest-bearing risk-free rate in Islamic quantitative finance)
-    sharpe = (mean(returns) * PERIODS_PER_YEAR) / ann_vol if (ann_vol is not None and ann_vol > 0) else None
-    neg = [r for r in returns if r < 0]
-    down_dev = sqrt(sum(r * r for r in neg) / len(returns)) * sqrt(PERIODS_PER_YEAR) if returns else 0.0
-    sortino = (mean(returns) * PERIODS_PER_YEAR) / down_dev if down_dev > 0 else None
-    win_rate = 100.0 * sum(1 for r in returns if r > 0) / len(returns)
-    return {
-        "cumulative_twrr_pct": round(cum * 100.0, 2),
-        "cagr_twrr_pct": None if cagr is None else round(cagr * 100.0, 2),
-        "annualized_vol_pct": None if ann_vol is None else round(ann_vol * 100.0, 2),
-        "sharpe_rf0": None if sharpe is None else round(sharpe, 3),
-        "sortino_rf0": None if sortino is None else round(sortino, 3),
-        "win_rate_pct": round(win_rate, 2),
-    }
+        ix*=ONE+r;peak=max(peak,ix);maxdd=max(maxdd,ONE-ix/peak);series.append(money_index(ix))
+    return {"cumulative_pct":pct(ix-ONE),"cagr_pct":round((float(ix)**(1/len(returns))-1)*100,4),
+            "max_drawdown_observed_pct":pct(maxdd),"negative_periods":sum(r<0 for r in returns),
+            "worst_period_pct":pct(min(returns)),"best_period_pct":pct(max(returns)),
+            "sample_volatility_pct":round(stdev(map(float,returns))*100,4) if len(returns)>1 else None,
+            "index_base_100":series}
 
+def annual_diagnostic(data):
+    """Manual public factsheet annual returns; descriptive, not trade observations."""
+    check_object(data)
+    if data.get("mode")!="OBSERVED_ANNUAL_REFERENCE" or data.get("not_trade_data") is not True:raise DataError("mode de référence requis")
+    captured=day(data.get("captured_on"));rates=data.get("fx")
+    if not isinstance(rates,list) or len(rates)!=11:raise DataError("11 taux de change requis")
+    fx={};fxdates={}
+    for x in rates:
+        y=x["year"];d=day(x["date"])
+        if type(y) is not int or y in fx or y not in range(2015,2026) or d[:4]!=str(y) or d[5:7]!="12" or int(d[-2:])<28 or d>=captured:raise DataError("fin d'année FX invalide")
+        url_validate(x["source_url"],"www.ecb.europa.eu")
+        if x.get("unit")!="USD_PER_EUR":raise DataError("unité FX invalide")
+        v=num(x["rate"],D(".01"),D("100"))
+        fx[y]=v;fxdates[y]=d
+    funds=data.get("funds")
+    if not isinstance(funds,list) or len(funds)!=2 or {x.get("isin") for x in funds}!=FUND_IDS:raise DataError("identités des deux fonds requises")
+    result=[]
+    for f in funds:
+        if f.get("currency")!="USD" or f.get("basis")!="NAV_TOTAL_RETURN" or f.get("historical_sharia_status")!="UNVERIFIED":raise DataError("base, devise ou statut historique invalide")
+        url_validate(f["source_url"],"www.ishares.com")
+        asof=day(f["factsheet_data_as_of"])
+        if not "2025-12-31"<asof<=captured:raise DataError("date du document invalide")
+        years=f.get("annual")
+        if not isinstance(years,list) or [r.get("year") for r in years]!=ANNUAL_YEARS:raise DataError("années manquantes, dupliquées ou non ordonnées")
+        usd=[];eurs=[];bench_usd=[];bench_eur=[];rows=[]
+        for r in years:
+            y=r["year"]
+            x=num(r["fund_return_pct"],D("-99.999"),D("1000"))/100
+            b=num(r["benchmark_return_pct"],D("-99.999"),D("1000"))/100
+            # ECB USD/EUR = USD for 1 EUR. A USD asset translated into EUR
+            # gains when EUR weakens, all else equal.
+            e=(ONE+x)*fx[y-1]/fx[y]-ONE
+            be=(ONE+b)*fx[y-1]/fx[y]-ONE
+            usd.append(x);eurs.append(e);bench_usd.append(b);bench_eur.append(be)
+            rows.append({"year":y,"usd_return_pct":pct(x),"eur_return_pct_approx":pct(e),"benchmark_usd_return_pct":pct(b),
+                         "benchmark_eur_return_pct_approx":pct(be),"fx_start":str(fx[y-1]),"fx_end":str(fx[y]),"fx_start_date":fxdates[y-1],"fx_end_date":fxdates[y]})
+        es=return_summary(eurs);bs=return_summary(bench_eur)
+        for j,r in enumerate(rows):r["eur_index_base_100"]=es["index_base_100"][j]
+        result.append({"isin":f["isin"],"name":f["name"],"source_url":f["source_url"],
+             "usd":return_summary(usd),"eur_approx":es,"benchmark_usd":return_summary(bench_usd),"benchmark_eur_approx":bs,
+             "mean_tracking_difference_usd_pp":pct(sum((x-b for x,b in zip(usd,bench_usd)),ZERO)/len(usd)),
+             "annual_rows":rows,"historical_sharia_status":"UNVERIFIED",
+             "hypothetical_annual_cap_mix_eur":{k:return_summary([cap*r for r in eurs]) for k,cap in CAPS.items()}})
+    return {"version":VERSION,"mode":"OBSERVED_ANNUAL_REFERENCE_DIAGNOSTIC","captured_on":captured,"years":ANNUAL_YEARS,
+            "input_sha256":digest(data),"funds":result,"purchase_real":False,"purchase_simulated":False,
+            "historical_active_backtest":False,"real_strategy_trade_count":0,
+            "limitations":["NAV total return rounded by publisher; not tradable bid/ask","ECB year-end indicative conversion, not executable, unaligned exact times",
+              "annual-only drawdown, not daily/intraday risk","no monthly deposits, taxes, personal trade costs or purification",
+              "cap mixes rebalanced once yearly frictionless, cash zero return, not actual realized exposure or executable benchmark",
+              "historical conformity and selection not established"]}
 
-def _drawdown_stats(returns: list[float]) -> dict[str, Any]:
-    """Max drawdown and longest underwater streak on the cashflow-adjusted TWRR NAV curve."""
-    nav = 1.0
-    peak = 1.0
-    max_dd = 0.0
-    underwater = 0
-    max_underwater = 0
-    for r in returns:
-        nav *= (1.0 + r)
-        if nav >= peak:
-            peak = nav
-            underwater = 0
-        else:
-            dd = 1.0 - nav / peak
-            max_dd = max(max_dd, dd)
-            underwater += 1
-            max_underwater = max(max_underwater, underwater)
-    return {
-        "twrr_max_drawdown_pct": round(max_dd * 100.0, 2),
-        "max_underwater_periods": max_underwater,
-    }
+def validate_record(x):
+    """Structural check only: does not authenticate a claim or confer approval."""
+    check_object(x)
+    kind=x.get("kind")
+    if kind not in EVIDENCE_TYPES:raise DataError("type de preuve inconnu")
+    ident=x.get("instrument_id")
+    if not isinstance(ident,str) or not ident or len(ident)>100 or ((kind in GLOBAL_TYPES)!=(ident=="GLOBAL")):raise DataError("identité preuve invalide")
+    effective=day(x.get("effective_on"));expires=day(x.get("valid_through"))
+    if expires<effective:raise DataError("période preuve inversée")
+    captured=iso_time(x.get("captured_at"));released=iso_time(x.get("released_at"))
+    if released>captured or effective>captured[:10]:raise DataError("publication ou période future à la capture")
+    source=url_validate(x.get("source_url"))
+    basis=x.get("availability_basis")
+    if basis not in ("ARCHIVED_PUBLICATION","CAPTURE_ONLY"):raise DataError("base de disponibilité inconnue")
+    if basis=="ARCHIVED_PUBLICATION":
+        proof=url_validate(x.get("archive_proof_url"))
+        if not proof:raise DataError("preuve archive absente")
+    elif x.get("archive_proof_url") is not None:raise DataError("ambiguïté de disponibilité")
+    raw_hash=x.get("artifact_sha256")
+    if not isinstance(raw_hash,str) or not re.fullmatch(r"[a-f0-9]{64}",raw_hash):raise DataError("empreinte SHA256 requise")
+    if x.get("status") not in ("PASS","BLOCK","UNKNOWN","PRESENT"):raise DataError("état inconnu")
+    if kind in ("MEMBERSHIP","CONFORMITY") and x["status"]=="PRESENT":raise DataError("statut historique non attesté")
+    if kind=="CONFORMITY" and x.get("methodology")!="AAOIFI_REPORTED":raise DataError("méthode de conformité non identifiée")
+    if not isinstance(x.get("rights_note"),str) or not x["rights_note"].strip():raise DataError("droits non documentés")
+    if not isinstance(x.get("description"),str) or not x["description"].strip():raise DataError("description absente")
+    available=released if basis=="ARCHIVED_PUBLICATION" else captured
+    return {**x,"effective_on":effective,"valid_through":expires,"released_at":released,"captured_at":captured,"available_at":available}
 
+def select_evidence(records, instrument_id, kind, session, as_of):
+    """No forward lookup, no stale carry, no silent conflict resolution."""
+    d=day(session);a=iso_time(as_of)
+    if d!=a[:10]:raise DataError("cutoff obligatoire le jour UTC de la séance")
+    checked=[validate_record(x) for x in records]
+    # Select last effective revision known at cutoff; a restrictive/expired new
+    # revision must not silently resurrect an older positive record.
+    candidates=[x for x in checked if x["instrument_id"]==instrument_id and x["kind"]==kind and x["effective_on"]<=d and x["available_at"]<=a]
+    if not candidates:return {"status":"MISSING","record":None}
+    latest=max(x["effective_on"] for x in candidates)
+    effective=[x for x in candidates if x["effective_on"]==latest]
+    newest=max(x["available_at"] for x in effective)
+    revisions=[x for x in effective if x["available_at"]==newest]
+    unique={digest(x):x for x in revisions}
+    if len(unique)!=1:return {"status":"CONFLICT","record":None}
+    r=next(iter(unique.values()))
+    if r["valid_through"]<d:return {"status":"STALE","record":None}
+    return {"status":r["status"],"record":r}
 
-def _account_analytics(
-    account_report: dict[str, Any],
-    steps_summary: list[dict[str, Any]],
-    bench_returns: list[float],
-) -> dict[str, Any]:
-    history = account_report["history"]
-    ledger = account_report["ledger"]
-    final_snap = account_report["final_snapshot"]
-    dates = [date.fromisoformat(s["as_of"][:10]) for s in steps_summary]
-    total_days = (dates[-1] - dates[0]).days if len(dates) >= 2 else 30
+def audit_readiness(db_path,as_of,records=None):
+    """Audit the existing real registry. Never promote current documents into PIT evidence."""
+    recs=[] if records is None else records
+    if not isinstance(recs,list):raise DataError("registre de preuves requis")
+    for x in recs:validate_record(x)
+    a=iso_time(as_of)
+    c=read_only_db(db_path)
+    try:previous=real_audit(c,a)
+    finally:c.close()
+    out=[]
+    for x in previous["instruments"]:
+        needed=["MEMBERSHIP","CONFORMITY","DAILY_PRICE","DAILY_FX","SESSION_CALENDAR","CORPORATE_ACTION_COVERAGE","PURIFICATION",
+                "ANNUAL_FINANCIALS" if x["kind"]=="STOCK" else "FUND_DOCUMENTS"]
+        checks={}
+        for k in needed:
+            status=select_evidence(recs,"GLOBAL" if k in GLOBAL_TYPES else x["instrument_id"],k,a[:10],a)["status"]
+            checks[k]=status
+        out.append({"instrument_id":x["instrument_id"],"kind":x["kind"],"v0_3_current_status":x["compliance_status"],
+            "documentary_observations":x["documentary_observations"],"raw_sec_fact_rows":x["raw_sec_fact_rows"],
+            "raw_price_sessions":x["raw_price_sessions"],"structural_checks_at_audit_date":checks,
+            "real_backtest_authorized":False,"reason":"historical coverage, authenticity, licensing and religious approval require independent verification"})
+    return {"version":VERSION,"as_of":a,"mode":"REAL_DATA_READINESS_AUDIT","instruments":out,
+            "records_submitted":len(recs),"qualified_daily_market_rows":0,"historical_conformity_qualified":0,
+            "real_backtest_status":"BLOCKED_NOT_QUALIFIED","real_strategy_trade_count":0,"purchase_real":False}
 
-    gross_rets = _period_twrr_returns(history, steps_summary, net_of_purification=False)
-    net_rets = _period_twrr_returns(history, steps_summary, net_of_purification=True)
-    m_gross = _twrr_metrics(gross_rets, total_days)
-    m_net = _twrr_metrics(net_rets, total_days)
-    dd_stats = _drawdown_stats(net_rets)
+def hash_files(root):
+    root=Path(root)
+    return {p:hashlib.sha256((root/p).read_bytes()).hexdigest() for p in POLICY_FILES}
+def protocol(root):
+    return {"version":VERSION,"protocol_id":"HQ-BACKTEST-0.6.0","created_on":"2026-12-22",
+        "policy_hashes":hash_files(root),
+        "partition_plan":[{"role":"development","start":"2016-01-01","end":"2020-12-31"},
+          {"role":"validation","start":"2021-01-01","end":"2022-12-31"},
+          {"role":"retrospective_test_candidate","start":"2023-01-01","end":"2025-12-31"}],
+        "warmup_min_sessions":253,"planned_monthly_deposit_eur":250,"initial_eur":1000,
+        "parameter_changes":"none during trial; new protocol hash plus append-only trial registry before changes",
+        "planned_variants":["baseline","double_execution_cost","one_session_execution_delay","missing_or_stale_data","status_change","stress"],
+        "planned_references":["passive verified investable Islamic fund","cash+reference exposure matched; same costs/flows"],
+        "required_pit_evidence_types":sorted(EVIDENCE_TYPES),"pre_registration_status":"LOCAL_PROTOCOL_SNAPSHOT_NOT_INDEPENDENTLY_TIME_STAMPED",
+        "historical_test_independent_holdout":False,
+        "notes":"Annual references already observed, no claim of untouched out-of-sample market; real backtest blocked. Future prospective period required.",
+        "real_execution":False}
+def verify_protocol(doc,root):
+    expected=protocol(root)
+    if doc!=expected:raise DataError("protocole ou moteur modifié")
+    return True
 
-    # XIRR / MWRR on exact EUR cashflows (contributions negative, terminal net equity positive)
-    cfs = [(date.fromisoformat(s["as_of"][:10]), -float(Decimal(s["contribution_eur"]))) for s in steps_summary if Decimal(s["contribution_eur"]) > 0]
-    cfs.append((dates[-1], float(Decimal(final_snap["net_equity_after_purification_eur"]))))
-    mwrr = _xirr(cfs)
+def prefix_invariance(scenario,full,cut,costs=None):
+    if scenario.get("mode")!="FIXTURE" or full.get("mode")!="FIXTURE":raise DataError("test synthétique exclusivement")
+    if digest(scenario)!=full.get("scenario_sha256"):raise DataError("scénario/résultat discordants")
+    if type(cut) is not int or not 1<=cut<len(scenario["frames"]):raise DataError("coupe invalide")
+    shortened=deepcopy(scenario);shortened["frames"]=shortened["frames"][:cut]
+    rr=simulate(shortened,costs)
+    end=rr["end"];checks={}
+    for code,p in rr["portfolios"].items():
+        old=full["portfolios"][code]
+        checks[code]={"daily_identical":p["daily"]==old["daily"][:cut],
+          "ledger_identical":p["ledger"]==[x for x in old["ledger"] if x["at"][:10]<=end]}
+    ok=all(all(v.values()) for v in checks.values())
+    if not ok:raise DataError("préfixe modifié par information future")
+    return {"prefix_sessions":cut,"end":end,"checks":checks,"passed":ok}
 
-    # Turnover: sum(|buys| + |sells|) / (2 * average equity)
-    traded_eur = sum(
-        Decimal(e["notional_eur"]) if e["type"] == "BUY" else Decimal(e["gross_eur"])
-        for e in ledger
-        if e["type"] in ("BUY", "SELL", "SELL_COMPLIANCE_EXIT")
-    )
-    avg_eq = sum((Decimal(h["equity_eur"]) for h in history), Decimal("0")) / Decimal(len(history))
-    turnover_pct = float((traded_eur / (Decimal("2") * avg_eq)) * Decimal("100")) if avg_eq > 0 else 0.0
-
-    # Tracking error & information ratio vs passive benchmark (net of purification)
-    te_ann = None
-    ir = None
-    if len(net_rets) == len(bench_returns) and len(net_rets) >= 2:
-        diffs = [a - b for a, b in zip(net_rets, bench_returns)]
-        sd = stdev(diffs)
-        if sd > 0:
-            te_ann = round(sd * sqrt(PERIODS_PER_YEAR) * 100.0, 2)
-            ir = round((mean(diffs) * PERIODS_PER_YEAR) / (sd * sqrt(PERIODS_PER_YEAR)), 3)
-
-    calmar = None
-    if m_net["cagr_twrr_pct"] is not None and dd_stats["twrr_max_drawdown_pct"] > 0:
-        calmar = round(m_net["cagr_twrr_pct"] / dd_stats["twrr_max_drawdown_pct"], 3)
-
-    total_contrib = Decimal(final_snap["total_contributed_eur"])
-    total_costs = Decimal(final_snap["total_commission_eur"]) + Decimal(final_snap["total_fx_fee_eur"])
-    purif = Decimal(final_snap["purification_accrued_eur"])
-    cost_drag_pct = float((total_costs / total_contrib) * Decimal("100")) if total_contrib > 0 else 0.0
-    purif_drag_pct = float((purif / total_contrib) * Decimal("100")) if total_contrib > 0 else 0.0
-
-    return {
-        "final_equity_eur": final_snap["equity_eur"],
-        "net_equity_after_purification_eur": final_snap["net_equity_after_purification_eur"],
-        "total_contributed_eur": final_snap["total_contributed_eur"],
-        "gross_twrr": m_gross,
-        "net_twrr": m_net,
-        "mwrr_xirr_net_pct": None if mwrr is None else round(mwrr * 100.0, 2),
-        "drawdown": dd_stats,
-        "calmar_net": calmar,
-        "turnover_pct": round(turnover_pct, 2),
-        "total_explicit_costs_eur": fmt_dec(total_costs),
-        "cost_drag_on_contributed_pct": round(cost_drag_pct, 2),
-        "purification_accrued_eur": fmt_dec(purif),
-        "purification_drag_on_contributed_pct": round(purif_drag_pct, 2),
-        "tracking_error_vs_benchmark_pct": te_ann,
-        "information_ratio_vs_benchmark": ir,
-        "trades_count": sum(1 for e in ledger if e["type"] in ("BUY", "SELL", "SELL_COMPLIANCE_EXIT")),
-        "compliance_exits_count": sum(1 for e in ledger if e["type"] == "SELL_COMPLIANCE_EXIT"),
-    }
-
-
-def _slice_analytics(sim_result: dict[str, Any], start_idx: int, end_idx: int) -> dict[str, Any]:
-    steps_sub = sim_result["steps_summary"][start_idx:end_idx]
-    if not steps_sub:
-        return {}
-    full_bench = sim_result["accounts"]["BENCHMARK_PASSIF"]["history"]
-    bench_init = 0.0 if start_idx == 0 else float(Decimal(full_bench[start_idx - 1]["net_equity_after_purification_eur"]))
-    bench_hist = full_bench[start_idx:end_idx]
-    bench_rets = _period_twrr_returns(bench_hist, steps_sub, net_of_purification=True, initial_equity=bench_init)
-    dates = [date.fromisoformat(s["as_of"][:10]) for s in steps_sub]
-    span_days = max(30, (dates[-1] - dates[0]).days)
-    out = {}
-    for pid, acc in sim_result["accounts"].items():
-        full_hist = acc["history"]
-        init_eq = 0.0 if start_idx == 0 else float(Decimal(full_hist[start_idx - 1]["net_equity_after_purification_eur"]))
-        hist_sub = full_hist[start_idx:end_idx]
-        rets = _period_twrr_returns(hist_sub, steps_sub, net_of_purification=True, initial_equity=init_eq)
-        m = _twrr_metrics(rets, span_days)
-        dd = _drawdown_stats(rets)
-        out[pid] = {
-            "cumulative_twrr_net_pct": m["cumulative_twrr_pct"],
-            "sharpe_rf0": m["sharpe_rf0"],
-            "twrr_max_drawdown_pct": dd["twrr_max_drawdown_pct"],
-            "excess_vs_benchmark_pct": None if (m["cumulative_twrr_pct"] is None or not bench_rets) else round(
-                m["cumulative_twrr_pct"] - _twrr_metrics(bench_rets, span_days)["cumulative_twrr_pct"], 2
-            ),
-        }
-    return {
-        "from_as_of": steps_sub[0]["as_of"],
-        "to_as_of": steps_sub[-1]["as_of"],
-        "periods": len(steps_sub),
-        "accounts": out,
-    }
-
-
-def run_backtest(
-    doc: dict[str, Any],
-    *,
-    oos_split_ratio: float = 0.35,
-    run_cost_sensitivity: bool = True,
-) -> dict[str, Any]:
-    """Execute full Phase 6 deterministic backtest + IS/OOS walk-forward + cost stress tests."""
-    doc = must_dict(doc)
-    if doc.get("mode") != "FIXTURE":
-        raise DataError("backtesting Phase 6 limité au mode FIXTURE isolé tant que les données réelles ne sont pas qualifiées")
-    if not (0.1 <= oos_split_ratio <= 0.5):
-        raise DataError("oos_split_ratio doit être dans [0.1, 0.5]")
-
-    sim = simulate_scenario(doc)
-    steps_summary = sim["steps_summary"]
-    n_steps = len(steps_summary)
-
-    bench_rets = _period_twrr_returns(
-        sim["accounts"]["BENCHMARK_PASSIF"]["history"],
-        steps_summary,
-        net_of_purification=True,
-    )
-    analytics = {
-        pid: _account_analytics(acc, steps_summary, bench_rets)
-        for pid, acc in sim["accounts"].items()
-    }
-
-    # Walk-forward / Out-of-Sample chronological split (frozen parameters, no refit!)
-    walk_forward = None
-    if n_steps >= 6:
-        split_idx = max(3, int(round(n_steps * (1.0 - oos_split_ratio))))
-        if split_idx < n_steps:
-            walk_forward = {
-                "method": "CHRONOLOGICAL_FROZEN_PARAMETERS_NO_OPTIMIZATION",
-                "split_index": split_idx,
-                "in_sample": _slice_analytics(sim, 0, split_idx),
-                "out_of_sample": _slice_analytics(sim, split_idx, n_steps),
-            }
-
-    # Optional named market regimes from fixture metadata
-    regime_slices = []
-    for reg in doc.get("regimes", []):
-        reg = must_dict(reg)
-        s_idx, e_idx = reg.get("start_index"), reg.get("end_index")
-        if type(s_idx) is int and type(e_idx) is int and 0 <= s_idx < e_idx <= n_steps:
-            regime_slices.append({
-                "name": str(reg.get("name", f"regime_{s_idx}_{e_idx}")),
-                **_slice_analytics(sim, s_idx, e_idx),
-            })
-
-    # Cost-stress sensitivity grid (base vs 2x costs vs 3x slippage/FX)
-    sensitivity = []
-    if run_cost_sensitivity:
-        base_cm = CostModel.from_dict(doc.get("cost_model"))
-        grid = [
-            ("BASE", base_cm.to_dict()),
-            ("STRESS_2X_COSTS", {
-                "commission_bps": str(base_cm.commission_bps * 2),
-                "min_commission_eur": fmt_dec(base_cm.min_commission_eur * 2),
-                "fx_fee_bps": str(base_cm.fx_fee_bps * 2),
-                "slippage_bps": str(base_cm.slippage_bps * 2),
-                "settlement_days": base_cm.settlement_days,
-                "min_order_notional_eur": fmt_dec(base_cm.min_order_notional_eur),
-            }),
-            ("STRESS_HIGH_SLIPPAGE_T3", {
-                "commission_bps": str(base_cm.commission_bps),
-                "min_commission_eur": fmt_dec(base_cm.min_commission_eur),
-                "fx_fee_bps": str(base_cm.fx_fee_bps * 2),
-                "slippage_bps": str(base_cm.slippage_bps * 5),
-                "settlement_days": min(10, base_cm.settlement_days + 1),
-                "min_order_notional_eur": fmt_dec(base_cm.min_order_notional_eur),
-            }),
-        ]
-        for label, cm_dict in grid:
-            if label == "BASE":
-                s_run = sim
-            else:
-                d_copy = copy.deepcopy(doc)
-                d_copy["cost_model"] = cm_dict
-                s_run = simulate_scenario(d_copy)
-            sensitivity.append({
-                "scenario": label,
-                "cost_model": cm_dict,
-                "net_equity_after_purification_eur": {
-                    row["account"]: row["net_equity_after_purification_eur"]
-                    for row in s_run["comparison"]
-                },
-                "vs_benchmark_net_eur": {
-                    row["account"]: row["vs_benchmark_net_eur"]
-                    for row in s_run["comparison"]
-                },
-                "total_costs_eur": {
-                    row["account"]: fmt_dec(Decimal(row["total_commission_eur"]) + Decimal(row["total_fx_fee_eur"]))
-                    for row in s_run["comparison"]
-                },
-            })
-
-    return {
-        "version": VERSION,
-        "policy_id": POLICY_ID,
-        "strategy_policy_id": STRATEGY_POLICY_ID,
-        "mode": "FIXTURE",
-        "backtest_scope": "SYNTHETIC_MULTI_REGIME_ONLY",
-        "input_sha256": digest(doc),
-        "periods": n_steps,
-        "date_range": {"start": steps_summary[0]["as_of"], "end": steps_summary[-1]["as_of"]},
-        "anti_bias_controls": {
-            "point_in_time_known_at_enforced": True,
-            "zero_lookahead_prices_fx_fundamentals": True,
-            "frozen_parameters_no_overfitting": True,
-            "zero_interest_risk_free_rate_rf0": True,
-            "survivorship_bias_free_real_data": False,
-        },
-        "comparison": sim["comparison"],
-        "analytics": analytics,
-        "walk_forward": walk_forward,
-        "regimes": regime_slices,
-        "cost_sensitivity": sensitivity,
-        "broker_connected": False,
-        "purchase_real": False,
-        "real_order_execution": False,
-    }
-
-
-def real_backtest_audit(db_path: str | Path, as_of: str) -> dict[str, Any]:
-    p5 = real_strategy_audit(db_path, as_of)
-    return {
-        "version": VERSION,
-        "policy_id": POLICY_ID,
-        "as_of": iso_time(as_of),
-        "mode": "RESEARCH",
-        "backtest_status": "BLOCKED_UNQUALIFIED_REAL_HISTORY",
-        "real_instruments_audited": p5["real_instruments_audited"],
-        "real_backtest_eligible_instruments": 0,
-        "blocking_prerequisites": p5["blocking_prerequisites"] + [
-            "survivorship_free_historical_constituents_missing",
-            "multi_year_point_in_time_shariah_status_history_missing",
-        ],
-        "broker_connected": False,
-        "purchase_real": False,
-        "purchase_simulated": False,
-    }
+def synthetic_metrics(r):
+    if r.get("mode")!="FIXTURE" or r.get("is_market_backtest") is not False:raise DataError("résultat synthétique requis")
+    out={}
+    for key,p in r["portfolios"].items():
+        replay_check(p);daily=p["daily"]
+        prev=ONE;returns=[];exposure=[]
+        for d in daily:
+            ix=D(d["twr_index"]);returns.append(ix/prev-ONE);prev=ix
+            exposure.append(D(d["risky_eur"])/D(d["nav_eur"]))
+        total_notional=sum((D(e["gross_eur"]) for e in p["ledger"] if e["type"]=="TRADE"),ZERO)
+        avg_nav=sum((D(x["nav_eur"]) for x in daily),ZERO)/len(daily)
+        out[key]={"twr_pct":float(p["twr_pct"]),"drawdown_pct":float(p["max_drawdown_pct"]),
+          "realized_average_exposure_pct":pct(sum(exposure,ZERO)/len(exposure)),
+          "period_turnover_pct_of_avg_nav":pct(total_notional/avg_nav),
+          "annualized_volatility_pct_diagnostic":round(stdev(map(float,returns))*sqrt(252)*100,4) if len(returns)>1 else None,
+          "cost_eur":float(p["cost_eur"]),"trade_count":p["trade_count"],"mode":"FIXTURE"}
+    return out

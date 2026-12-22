@@ -1,0 +1,110 @@
+{
+  "dataset": "SYNTHETIC",
+  "issuer_id": "FICT-001",
+  "instrument_id": "FICT-ETF",
+  "venue": "FICT-VENUE",
+  "currency": "EUR",
+  "decision_at": "2026-12-21T15:00:00Z",
+  "instrument_type": "ETF",
+  "facts": {
+    "fund_structure_documented": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "physical_replication": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "ownership_and_holdings_verified": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "holdings_sharia_review_verified": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "no_prohibited_derivatives": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "no_securities_lending": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "cash_handling_compliant": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "purification_process_verified": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    },
+    "share_class_terms_verified": {
+      "value": true,
+      "unit": "BOOLEAN",
+      "entity_id": "FICT-ETF",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false
+    }
+  }
+}

@@ -1,0 +1,1830 @@
+{
+  "01_action_eligible": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-001:ORD",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "ELIGIBLE_SIMULATION",
+    "purchase_gate_simulated": true,
+    "purchase_gate_real": false,
+    "existing_position_action": "CONTINUER_RECONTROLES",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "SH-01",
+        "result": "PASS",
+        "detail": "ordinary_share_rights: satisfait.",
+        "evidence": [
+          {
+            "field": "ordinary_share_rights",
+            "entity_id": "FICT-001:ORD",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-02",
+        "result": "PASS",
+        "detail": "primary_activity_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "primary_activity_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-03",
+        "result": "PASS",
+        "detail": "corporate_objectives_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "corporate_objectives_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-04",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/5",
+        "ratio_pct_display": "20",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-05",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/10",
+        "ratio_pct_display": "10",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-06",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 5 %.",
+        "ratio_exact": "3/100",
+        "ratio_pct_display": "3",
+        "comparison": "<=",
+        "threshold_pct": "5",
+        "evidence": [
+          {
+            "field": "prohibited_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "3",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-07",
+        "result": "PASS",
+        "detail": "Catégorie opérationnelle ordinaire documentée.",
+        "evidence": [
+          {
+            "field": "asset_activity_category",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "TANGIBLES_BENEFITS_RIGHTS",
+            "unit": "CATEGORY"
+          }
+        ]
+      },
+      {
+        "rule": "SH-08",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil >= 30 %.",
+        "ratio_exact": "2/5",
+        "ratio_pct_display": "40",
+        "comparison": ">=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "tangible_benefit_rights_market_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "400",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "all_assets_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-09",
+        "result": "PASS",
+        "detail": "Postes d'endettement, dépôts et fin de période de revenu concordants.",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-10",
+        "result": "PASS",
+        "detail": "Contrôle de la dernière publication déclaré pour le rapport utilisé.",
+        "evidence": [
+          {
+            "field": "latest_report_checked",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          },
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      }
+    ]
+  },
+  "02_seuils_exacts": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-001:ORD",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "ELIGIBLE_SIMULATION",
+    "purchase_gate_simulated": true,
+    "purchase_gate_real": false,
+    "existing_position_action": "CONTINUER_RECONTROLES",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "SH-01",
+        "result": "PASS",
+        "detail": "ordinary_share_rights: satisfait.",
+        "evidence": [
+          {
+            "field": "ordinary_share_rights",
+            "entity_id": "FICT-001:ORD",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-02",
+        "result": "PASS",
+        "detail": "primary_activity_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "primary_activity_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-03",
+        "result": "PASS",
+        "detail": "corporate_objectives_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "corporate_objectives_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-04",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "3/10",
+        "ratio_pct_display": "30",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "300",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-05",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "3/10",
+        "ratio_pct_display": "30",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "300",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-06",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 5 %.",
+        "ratio_exact": "1/20",
+        "ratio_pct_display": "5",
+        "comparison": "<=",
+        "threshold_pct": "5",
+        "evidence": [
+          {
+            "field": "prohibited_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "5",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-07",
+        "result": "PASS",
+        "detail": "Catégorie opérationnelle ordinaire documentée.",
+        "evidence": [
+          {
+            "field": "asset_activity_category",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "TANGIBLES_BENEFITS_RIGHTS",
+            "unit": "CATEGORY"
+          }
+        ]
+      },
+      {
+        "rule": "SH-08",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil >= 30 %.",
+        "ratio_exact": "3/10",
+        "ratio_pct_display": "30",
+        "comparison": ">=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "tangible_benefit_rights_market_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "300",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "all_assets_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-09",
+        "result": "PASS",
+        "detail": "Postes d'endettement, dépôts et fin de période de revenu concordants.",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "300",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "300",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-10",
+        "result": "PASS",
+        "detail": "Contrôle de la dernière publication déclaré pour le rapport utilisé.",
+        "evidence": [
+          {
+            "field": "latest_report_checked",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          },
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "300",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      }
+    ]
+  },
+  "03_dette_excessive": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-001:ORD",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "NON_CONFORME",
+    "purchase_gate_simulated": false,
+    "purchase_gate_real": false,
+    "existing_position_action": "BLOQUER_RENFORCEMENT_EXAMINER_SORTIE_SANS_ORDRE_AUTOMATIQUE",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "SH-01",
+        "result": "PASS",
+        "detail": "ordinary_share_rights: satisfait.",
+        "evidence": [
+          {
+            "field": "ordinary_share_rights",
+            "entity_id": "FICT-001:ORD",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-02",
+        "result": "PASS",
+        "detail": "primary_activity_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "primary_activity_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-03",
+        "result": "PASS",
+        "detail": "corporate_objectives_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "corporate_objectives_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-04",
+        "result": "FAIL",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "31/100",
+        "ratio_pct_display": "31",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "310",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-05",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/10",
+        "ratio_pct_display": "10",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-06",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 5 %.",
+        "ratio_exact": "3/100",
+        "ratio_pct_display": "3",
+        "comparison": "<=",
+        "threshold_pct": "5",
+        "evidence": [
+          {
+            "field": "prohibited_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "3",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-07",
+        "result": "PASS",
+        "detail": "Catégorie opérationnelle ordinaire documentée.",
+        "evidence": [
+          {
+            "field": "asset_activity_category",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "TANGIBLES_BENEFITS_RIGHTS",
+            "unit": "CATEGORY"
+          }
+        ]
+      },
+      {
+        "rule": "SH-08",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil >= 30 %.",
+        "ratio_exact": "2/5",
+        "ratio_pct_display": "40",
+        "comparison": ">=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "tangible_benefit_rights_market_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "400",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "all_assets_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-09",
+        "result": "PASS",
+        "detail": "Postes d'endettement, dépôts et fin de période de revenu concordants.",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "310",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-10",
+        "result": "PASS",
+        "detail": "Contrôle de la dernière publication déclaré pour le rapport utilisé.",
+        "evidence": [
+          {
+            "field": "latest_report_checked",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          },
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "310",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      }
+    ]
+  },
+  "04_revenu_inconnu": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-001:ORD",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "INDETERMINE",
+    "purchase_gate_simulated": false,
+    "purchase_gate_real": false,
+    "existing_position_action": "BLOQUER_RENFORCEMENT_EXAMINER_SORTIE_SANS_ORDRE_AUTOMATIQUE",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "SH-01",
+        "result": "PASS",
+        "detail": "ordinary_share_rights: satisfait.",
+        "evidence": [
+          {
+            "field": "ordinary_share_rights",
+            "entity_id": "FICT-001:ORD",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-02",
+        "result": "PASS",
+        "detail": "primary_activity_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "primary_activity_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-03",
+        "result": "PASS",
+        "detail": "corporate_objectives_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "corporate_objectives_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-04",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/5",
+        "ratio_pct_display": "20",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-05",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/10",
+        "ratio_pct_display": "10",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-06",
+        "result": "UNKNOWN",
+        "detail": "prohibited_income: preuve absente"
+      },
+      {
+        "rule": "SH-07",
+        "result": "PASS",
+        "detail": "Catégorie opérationnelle ordinaire documentée.",
+        "evidence": [
+          {
+            "field": "asset_activity_category",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "TANGIBLES_BENEFITS_RIGHTS",
+            "unit": "CATEGORY"
+          }
+        ]
+      },
+      {
+        "rule": "SH-08",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil >= 30 %.",
+        "ratio_exact": "2/5",
+        "ratio_pct_display": "40",
+        "comparison": ">=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "tangible_benefit_rights_market_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "400",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "all_assets_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-09",
+        "result": "PASS",
+        "detail": "Postes d'endettement, dépôts et fin de période de revenu concordants.",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-10",
+        "result": "PASS",
+        "detail": "Contrôle de la dernière publication déclaré pour le rapport utilisé.",
+        "evidence": [
+          {
+            "field": "latest_report_checked",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          },
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      }
+    ]
+  },
+  "05_etf_verification_incomplete": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-ETF",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "INDETERMINE",
+    "purchase_gate_simulated": false,
+    "purchase_gate_real": false,
+    "existing_position_action": "BLOQUER_RENFORCEMENT_EXAMINER_SORTIE_SANS_ORDRE_AUTOMATIQUE",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "ETF-01",
+        "result": "PASS",
+        "detail": "fund_structure_documented: PASS",
+        "evidence": [
+          {
+            "field": "fund_structure_documented",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-02",
+        "result": "PASS",
+        "detail": "physical_replication: PASS",
+        "evidence": [
+          {
+            "field": "physical_replication",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-03",
+        "result": "PASS",
+        "detail": "ownership_and_holdings_verified: PASS",
+        "evidence": [
+          {
+            "field": "ownership_and_holdings_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-04",
+        "result": "PASS",
+        "detail": "holdings_sharia_review_verified: PASS",
+        "evidence": [
+          {
+            "field": "holdings_sharia_review_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-05",
+        "result": "PASS",
+        "detail": "no_prohibited_derivatives: PASS",
+        "evidence": [
+          {
+            "field": "no_prohibited_derivatives",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-06",
+        "result": "PASS",
+        "detail": "no_securities_lending: PASS",
+        "evidence": [
+          {
+            "field": "no_securities_lending",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-07",
+        "result": "PASS",
+        "detail": "cash_handling_compliant: PASS",
+        "evidence": [
+          {
+            "field": "cash_handling_compliant",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-08",
+        "result": "PASS",
+        "detail": "purification_process_verified: PASS",
+        "evidence": [
+          {
+            "field": "purification_process_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-09",
+        "result": "PASS",
+        "detail": "share_class_terms_verified: PASS",
+        "evidence": [
+          {
+            "field": "share_class_terms_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-10",
+        "result": "UNKNOWN",
+        "detail": "Méthodologie des fonds et modalités de détention non validées : aucun ETF éligible en V0.2."
+      }
+    ]
+  },
+  "06_purification": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "payment_sent": false,
+    "obligation_key": "LAB-P|FICT-001|FICT-001:ORD|2026-07-01T00:00:00+00:00|2026-09-30T23:59:59+00:00|EUR",
+    "currency": "EUR",
+    "period_start": "2026-07-01T00:00:00+00:00",
+    "period_end": "2026-09-30T23:59:59+00:00",
+    "evidence": [
+      {
+        "field": "held_quantity_end",
+        "entity_id": "FICT-001:ORD",
+        "source": "FICTIF: jeu de tests local",
+        "reference": "TEST-CASE",
+        "observed_at": "2026-09-30T23:59:59Z",
+        "available_at": "2026-10-25T18:00:00Z",
+        "raw_value": "20",
+        "unit": "SHARES"
+      },
+      {
+        "field": "prohibited_income",
+        "entity_id": "FICT-001",
+        "source": "FICTIF: jeu de tests local",
+        "reference": "TEST-CASE",
+        "observed_at": "2026-09-30T23:59:59Z",
+        "available_at": "2026-10-25T18:00:00Z",
+        "raw_value": "300000",
+        "unit": "MONEY",
+        "currency": "EUR"
+      },
+      {
+        "field": "shares_outstanding_end",
+        "entity_id": "FICT-001",
+        "source": "FICTIF: jeu de tests local",
+        "reference": "TEST-CASE",
+        "observed_at": "2026-09-30T23:59:59Z",
+        "available_at": "2026-10-25T18:00:00Z",
+        "raw_value": "1000000",
+        "unit": "SHARES"
+      }
+    ],
+    "status": "CALCULABLE",
+    "amount_exact": "6/1",
+    "amount_display": "6",
+    "reason": "Revenu non conforme / nombre total d'actions comparables × actions détenues à la clôture."
+  },
+  "07_etf_synthetique": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-ETF",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "NON_CONFORME",
+    "purchase_gate_simulated": false,
+    "purchase_gate_real": false,
+    "existing_position_action": "BLOQUER_RENFORCEMENT_EXAMINER_SORTIE_SANS_ORDRE_AUTOMATIQUE",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "ETF-01",
+        "result": "PASS",
+        "detail": "fund_structure_documented: PASS",
+        "evidence": [
+          {
+            "field": "fund_structure_documented",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-02",
+        "result": "FAIL",
+        "detail": "physical_replication: FAIL",
+        "evidence": [
+          {
+            "field": "physical_replication",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": false,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-03",
+        "result": "PASS",
+        "detail": "ownership_and_holdings_verified: PASS",
+        "evidence": [
+          {
+            "field": "ownership_and_holdings_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-04",
+        "result": "PASS",
+        "detail": "holdings_sharia_review_verified: PASS",
+        "evidence": [
+          {
+            "field": "holdings_sharia_review_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-05",
+        "result": "PASS",
+        "detail": "no_prohibited_derivatives: PASS",
+        "evidence": [
+          {
+            "field": "no_prohibited_derivatives",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-06",
+        "result": "PASS",
+        "detail": "no_securities_lending: PASS",
+        "evidence": [
+          {
+            "field": "no_securities_lending",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-07",
+        "result": "PASS",
+        "detail": "cash_handling_compliant: PASS",
+        "evidence": [
+          {
+            "field": "cash_handling_compliant",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-08",
+        "result": "PASS",
+        "detail": "purification_process_verified: PASS",
+        "evidence": [
+          {
+            "field": "purification_process_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-09",
+        "result": "PASS",
+        "detail": "share_class_terms_verified: PASS",
+        "evidence": [
+          {
+            "field": "share_class_terms_verified",
+            "entity_id": "FICT-ETF",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "ETF-10",
+        "result": "UNKNOWN",
+        "detail": "Méthodologie des fonds et modalités de détention non validées : aucun ETF éligible en V0.2."
+      }
+    ]
+  },
+  "08_activite_interdite": {
+    "rules_version": "0.2.0",
+    "mode": "SYNTHETIC_OFFLINE",
+    "instrument_id": "FICT-001:ORD",
+    "decision_at": "2026-12-21T15:00:00+00:00",
+    "status": "NON_CONFORME",
+    "purchase_gate_simulated": false,
+    "purchase_gate_real": false,
+    "existing_position_action": "BLOQUER_RENFORCEMENT_EXAMINER_SORTIE_SANS_ORDRE_AUTOMATIQUE",
+    "checks": [
+      {
+        "rule": "DATA-001",
+        "result": "PASS",
+        "detail": "Dossier fictif identifiable et horodaté ; provenance déclarée, non authentifiée."
+      },
+      {
+        "rule": "SCOPE-001",
+        "result": "PASS",
+        "detail": "Type dans le périmètre d'examen."
+      },
+      {
+        "rule": "SH-01",
+        "result": "PASS",
+        "detail": "ordinary_share_rights: satisfait.",
+        "evidence": [
+          {
+            "field": "ordinary_share_rights",
+            "entity_id": "FICT-001:ORD",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-02",
+        "result": "FAIL",
+        "detail": "primary_activity_permissible: non satisfait.",
+        "evidence": [
+          {
+            "field": "primary_activity_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": false,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-03",
+        "result": "PASS",
+        "detail": "corporate_objectives_permissible: satisfait.",
+        "evidence": [
+          {
+            "field": "corporate_objectives_permissible",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          }
+        ]
+      },
+      {
+        "rule": "SH-04",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/5",
+        "ratio_pct_display": "20",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-05",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 30 %.",
+        "ratio_exact": "1/10",
+        "ratio_pct_display": "10",
+        "comparison": "<=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "equity_market_cap",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-06",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil <= 5 %.",
+        "ratio_exact": "3/100",
+        "ratio_pct_display": "3",
+        "comparison": "<=",
+        "threshold_pct": "5",
+        "evidence": [
+          {
+            "field": "prohibited_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "3",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-07",
+        "result": "PASS",
+        "detail": "Catégorie opérationnelle ordinaire documentée.",
+        "evidence": [
+          {
+            "field": "asset_activity_category",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "TANGIBLES_BENEFITS_RIGHTS",
+            "unit": "CATEGORY"
+          }
+        ]
+      },
+      {
+        "rule": "SH-08",
+        "result": "PASS",
+        "detail": "Valeur exacte comparée au seuil >= 30 %.",
+        "ratio_exact": "2/5",
+        "ratio_pct_display": "40",
+        "comparison": ">=",
+        "threshold_pct": "30",
+        "evidence": [
+          {
+            "field": "tangible_benefit_rights_market_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "400",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "all_assets_value",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "1000",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-09",
+        "result": "PASS",
+        "detail": "Postes d'endettement, dépôts et fin de période de revenu concordants.",
+        "evidence": [
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "interest_bearing_deposits",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          },
+          {
+            "field": "total_income",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "100",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      },
+      {
+        "rule": "SH-10",
+        "result": "PASS",
+        "detail": "Contrôle de la dernière publication déclaré pour le rapport utilisé.",
+        "evidence": [
+          {
+            "field": "latest_report_checked",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-12-18T21:00:00Z",
+            "available_at": "2026-12-18T21:00:00Z",
+            "raw_value": true,
+            "unit": "BOOLEAN"
+          },
+          {
+            "field": "interest_bearing_debt",
+            "entity_id": "FICT-001",
+            "source": "FICTIF: jeu de tests local",
+            "reference": "TEST-CASE",
+            "observed_at": "2026-09-30T23:59:59Z",
+            "available_at": "2026-10-25T18:00:00Z",
+            "raw_value": "200",
+            "unit": "MONEY",
+            "currency": "EUR"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "dataset": "SYNTHETIC",
+  "issuer_id": "FICT-001",
+  "instrument_id": "FICT-001:ORD",
+  "account_id": "LAB-P",
+  "currency": "EUR",
+  "period_start": "2026-07-01T00:00:00Z",
+  "period_end": "2026-09-30T23:59:59Z",
+  "period_kind": "DISCRETE",
+  "as_of": "2026-12-21T15:00:00Z",
+  "facts": {
+    "held_quantity_end": {
+      "value": "20",
+      "unit": "SHARES",
+      "entity_id": "FICT-001:ORD",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false,
+      "account_id": "LAB-P"
+    },
+    "prohibited_income": {
+      "value": "300000",
+      "unit": "MONEY",
+      "entity_id": "FICT-001",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false,
+      "currency": "EUR",
+      "report_id": "FICT-RPT-Q3",
+      "period_start": "2026-07-01T00:00:00Z",
+      "period_kind": "DISCRETE"
+    },
+    "shares_outstanding_end": {
+      "value": "1000000",
+      "unit": "SHARES",
+      "entity_id": "FICT-001",
+      "observed_at": "2026-09-30T23:59:59Z",
+      "available_at": "2026-10-25T18:00:00Z",
+      "source": "FICTIF: jeu de tests local",
+      "reference": "TEST-CASE",
+      "verified": true,
+      "conflict": false,
+      "report_id": "FICT-RPT-Q3",
+      "share_basis": "SAME_ENTITLEMENT_AS_HELD"
+    }
+  }
+}

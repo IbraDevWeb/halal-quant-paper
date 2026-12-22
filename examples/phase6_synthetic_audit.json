@@ -1,0 +1,180 @@
+{
+  "mode": "FIXTURE",
+  "prefix_checks": {
+    "base": {
+      "prefix_sessions": 40,
+      "end": "2027-02-12",
+      "checks": {
+        "P": {
+          "daily_identical": true,
+          "ledger_identical": true
+        },
+        "E": {
+          "daily_identical": true,
+          "ledger_identical": true
+        },
+        "D": {
+          "daily_identical": true,
+          "ledger_identical": true
+        },
+        "B": {
+          "daily_identical": true,
+          "ledger_identical": true
+        }
+      },
+      "passed": true
+    },
+    "stress": {
+      "prefix_sessions": 70,
+      "end": "2027-03-26",
+      "checks": {
+        "P": {
+          "daily_identical": true,
+          "ledger_identical": true
+        },
+        "E": {
+          "daily_identical": true,
+          "ledger_identical": true
+        },
+        "D": {
+          "daily_identical": true,
+          "ledger_identical": true
+        },
+        "B": {
+          "daily_identical": true,
+          "ledger_identical": true
+        }
+      },
+      "passed": true
+    }
+  },
+  "metrics": {
+    "base": {
+      "P": {
+        "twr_pct": 7.88,
+        "drawdown_pct": 7.18,
+        "realized_average_exposure_pct": 41.5966,
+        "period_turnover_pct_of_avg_nav": 56.0693,
+        "annualized_volatility_pct_diagnostic": 3.2163,
+        "cost_eur": 13.14,
+        "trade_count": 15,
+        "mode": "FIXTURE"
+      },
+      "E": {
+        "twr_pct": 10.92,
+        "drawdown_pct": 11.87,
+        "realized_average_exposure_pct": 63.0131,
+        "period_turnover_pct_of_avg_nav": 80.9442,
+        "annualized_volatility_pct_diagnostic": 4.8596,
+        "cost_eur": 17.89,
+        "trade_count": 20,
+        "mode": "FIXTURE"
+      },
+      "D": {
+        "twr_pct": 14.55,
+        "drawdown_pct": 14.85,
+        "realized_average_exposure_pct": 79.4366,
+        "period_turnover_pct_of_avg_nav": 98.8066,
+        "annualized_volatility_pct_diagnostic": 5.9773,
+        "cost_eur": 18.93,
+        "trade_count": 20,
+        "mode": "FIXTURE"
+      },
+      "B": {
+        "twr_pct": 13.34,
+        "drawdown_pct": 15.67,
+        "realized_average_exposure_pct": 98.8375,
+        "period_turnover_pct_of_avg_nav": 134.6597,
+        "annualized_volatility_pct_diagnostic": 7.1037,
+        "cost_eur": 12.17,
+        "trade_count": 7,
+        "mode": "FIXTURE"
+      }
+    },
+    "double_cost": {
+      "P": {
+        "twr_pct": 7.01,
+        "drawdown_pct": 7.39,
+        "realized_average_exposure_pct": 41.7883,
+        "period_turnover_pct_of_avg_nav": 56.3339,
+        "annualized_volatility_pct_diagnostic": 3.3298,
+        "cost_eur": 26.01,
+        "trade_count": 15,
+        "mode": "FIXTURE"
+      },
+      "E": {
+        "twr_pct": 8.68,
+        "drawdown_pct": 12.1,
+        "realized_average_exposure_pct": 60.9647,
+        "period_turnover_pct_of_avg_nav": 79.7733,
+        "annualized_volatility_pct_diagnostic": 4.9047,
+        "cost_eur": 35.19,
+        "trade_count": 20,
+        "mode": "FIXTURE"
+      },
+      "D": {
+        "twr_pct": 12.63,
+        "drawdown_pct": 15.13,
+        "realized_average_exposure_pct": 78.803,
+        "period_turnover_pct_of_avg_nav": 102.6175,
+        "annualized_volatility_pct_diagnostic": 6.1086,
+        "cost_eur": 37.75,
+        "trade_count": 20,
+        "mode": "FIXTURE"
+      },
+      "B": {
+        "twr_pct": 12.7,
+        "drawdown_pct": 15.57,
+        "realized_average_exposure_pct": 98.2734,
+        "period_turnover_pct_of_avg_nav": 131.8128,
+        "annualized_volatility_pct_diagnostic": 7.0723,
+        "cost_eur": 23.87,
+        "trade_count": 7,
+        "mode": "FIXTURE"
+      }
+    },
+    "stress": {
+      "P": {
+        "twr_pct": -14.58,
+        "drawdown_pct": 21.43,
+        "realized_average_exposure_pct": 25.2129,
+        "period_turnover_pct_of_avg_nav": 36.0834,
+        "annualized_volatility_pct_diagnostic": 5.9222,
+        "cost_eur": 6.52,
+        "trade_count": 7,
+        "mode": "FIXTURE"
+      },
+      "E": {
+        "twr_pct": -24.23,
+        "drawdown_pct": 34.71,
+        "realized_average_exposure_pct": 42.8296,
+        "period_turnover_pct_of_avg_nav": 63.5317,
+        "annualized_volatility_pct_diagnostic": 10.2358,
+        "cost_eur": 9.69,
+        "trade_count": 10,
+        "mode": "FIXTURE"
+      },
+      "D": {
+        "twr_pct": -29.54,
+        "drawdown_pct": 42.42,
+        "realized_average_exposure_pct": 55.9843,
+        "period_turnover_pct_of_avg_nav": 80.6768,
+        "annualized_volatility_pct_diagnostic": 13.2476,
+        "cost_eur": 10.31,
+        "trade_count": 10,
+        "mode": "FIXTURE"
+      },
+      "B": {
+        "twr_pct": -28.72,
+        "drawdown_pct": 48.28,
+        "realized_average_exposure_pct": 98.7357,
+        "period_turnover_pct_of_avg_nav": 171.0036,
+        "annualized_volatility_pct_diagnostic": 16.5605,
+        "cost_eur": 12.15,
+        "trade_count": 7,
+        "mode": "FIXTURE"
+      }
+    }
+  },
+  "market_test": false
+}

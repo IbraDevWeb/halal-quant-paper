@@ -1,0 +1,44 @@
+# HALAL QUANT AI 0.7.3 — Phase 7D
+## Guide d'activation de la collecte, sans programmation
+
+**Aucun achat, vente ou connexion de courtage. Aucun abonnement payant.** L'application observe et journalise des informations ; les quatre comptes de marché ne sont pas initialisés et aucune transaction prospective n'est possible tant que les portes de qualification ne sont pas franchies.
+
+### 1. Télécharger puis ouvrir
+- Décompresser le ZIP dans un nouveau dossier. Si nécessaire, installer Python depuis https://www.python.org/downloads/ (Python 3.12 testé). Aucun module additionnel.
+- Double-cliquer sur `Lancer_COLLECTE_PROSPECTIVE.bat`. Choisir **1** pour voir l'état sans réseau, **2** pour collecter une fois, **3** pour maintenir une veille quotidienne tant que la fenêtre reste ouverte, **4** pour noter manuellement un statut Zoya gratuit ou **5** pour une revue guidée des quatre actions.
+- La première version HTML autonome montre l'instantané du 22/12/2026, jamais les captures futures. Pour lire le registre local après collecte, lancer également `Lancer_HALAL_QUANT_AI.bat` **dans le même dossier extrait**, aller dans « Collecte réelle » puis « Actualiser l'audit local ». Lancer le serveur ne déclenche pas de collecte Internet.
+
+### 2. Sources publiques
+- BCE : en choisissant la collecte, le programme demande une autorisation explicite puis interroge le CSV de l’API officielle du portail BCE (série EXR.D.USD.EUR.SP00.A), taux de référence USD/EUR. Aucun compte.
+- SEC : optionnel. Indiquer un User-Agent comportant un identifiant de projet ou nom et une adresse e-mail de contact, exigée par les règles d'accès de la SEC. Exemple générique : `HALAL QUANT AI research votre-adresse@example.com` (remplacer localement par une adresse valide que vous contrôlez). Ce contact est utilisé dans l'en-tête HTTP, non sauvegardé par le programme, et est nécessairement communiqué à la SEC. Ne pas fournir une autre personne sans son accord.
+- Les quatre actions du catalogue sont les seules ciblées. Les dépôts sont des données brutes sans validation religieuse ni normalisation comptable. Le cycle conserve les captures SEC réussies sept jours avant nouvelle tentative, à cette phase d'observation seulement.
+
+### 3. Cours boursiers (optionnel)
+- Rendez-vous sur **https://twelvedata.com/pricing** et vérifiez que le plan **Basic** est toujours gratuit et couvre vos usages : analyse personnelle/non-display, Nasdaq, stockage local, sans add-on payant.
+- Créez votre propre compte gratuit si vous acceptez ces conditions. Le fournisseur documente un tableau de bord contenant la clé API personnelle. Aucun moyen de paiement n'est nécessaire selon sa page de présentation, mais vérifiez l'offre effective lors de l'inscription ; n'activez aucun paiement ou essai payant.
+- Dans le programme local, choisissez d'activer Twelve Data. Confirmez les droits d'accès seulement s'ils sont établis pour votre situation. Saisissez votre clé **dans le terminal local**, lorsque le programme utilise une saisie masquée. **Ne la communiquez jamais dans ChatGPT, par e-mail ou dans un fichier de projet.** Elle n'est ni demandée dans l'interface web, ni passée sur la ligne de commande, ni sauvegardée sur disque.
+- Le programme utilise un seul endpoint quotidien brut par action, au plus quatre demandes de prix par jour UTC dans son registre. Il attend au minimum le lendemain 06:00 UTC pour les barres (par prudence par rapport à la publication EOD après minuit ET). Il vérifie devise, symbole, place, type, date, cohérence OHLCV et ignore la barre du jour. Le caractère consolidé/qualifié et la couverture des événements ne sont pas déduits de ce contrôle.
+- Arrêter si le fournisseur répond avec une limite, un plan insuffisant ou des conditions incompatibles. Pas de nouvelle tentative automatique le même jour. Le quota du fournisseur peut être utilisé par d'autres applications ; aucune disponibilité ni absence de coût au-delà du plan confirmé n'est promise.
+
+### 4. Observation de conformité
+- Consulter les actions dans la formule gratuite de Zoya. Selon sa propre documentation, elle affiche le statut AAOIFI mais pas le rapport complet.
+- Option 4 : entrer l'identifiant affiché dans le programme, puis le statut observé exactement (COMPLIANT, DOUBTFUL, NON_COMPLIANT ou UNKNOWN). L'observation est datée à l'enregistrement. Si vous ne pouvez pas lire/vérifier le statut, choisir UNKNOWN. Il n'est pas demandé de copier une capture, un document sous licence ou des identifiants de connexion.
+- Un statut COMPLIANT reste une observation manuelle non authentifiée, et non une certification AAOIFI. Les ETF restent soumis à vérification de leur propre documentation, droits, panel religieux et place de cotation ; aucun ETF n'est collecté par ticker approximatif.
+
+### 5. Veille et arrêt
+Le mode 3 lance un cycle immédiatement, puis à 07:00 UTC chaque jour (08:00 à Paris en hiver / 09:00 en été). Laisser la fenêtre et l'ordinateur actifs. Pas de service permanent ni tâche planifiée Windows installée. Les demandes sont réservées avant le réseau : en cas de panne ou interruption, elles ne sont pas réémises le même jour. Ctrl+C arrête la boucle. Une nouvelle session nécessitera de saisir éventuellement la clé et le contact SEC.
+
+Les données sont stockées dans `runtime/prospective.sqlite` (SQLite WAL), séparément du simulateur `runtime/supervision.sqlite`. Les données de prix sous licence ne doivent pas être redistribuées, mises dans Library ou partagées dans ChatGPT. Le bouton de sauvegarde V0.7 sauvegarde **uniquement** le simulateur ; la sauvegarde automatique du registre prospectif n'est pas encore implémentée. Pour un backup local hors ligne, arrêter toutes les instances et demander une procédure de sauvegarde/contrôle de la base prospective. L'export d'audit JSON ne contient pas les valeurs OHLCV privées.
+
+### 6. À la fin de la première collecte
+Communiquer seulement l'état affiché (réussi/échoué, nombre de lignes, dates, motifs de blocage), jamais la clé ni les données brutes sous licence. Nous contrôlerons la réception effective et les conditions du fournisseur avant toute stratégie prospective, même sur argent fictif.
+
+**Recette :** la logique et les tests automatisés sont vérifiés en laboratoire, mais la connexion directe des API depuis le poste du chef de projet et la recette visuelle complète ne sont pas effectuées.
+
+### 7. Contrôles supplémentaires V0.7.2
+- Audit hors ligne : comparaison des dates de clôture reçues au calendrier Nasdaq publié pour 2026–2027, sans correction ou interpolation. Un calendrier concordant reste indicatif (fermetures exceptionnelles et événements sur titres non qualifiés).
+- Une ancienne capture BCE en échec ne permet pas de retrouver sa cause. Les nouvelles captures distinguent des catégories sûres d’erreurs réseau/HTTP/TLS/format, sans enregistrer le corps refusé ni les secrets. Le nouvel endpoint n’autorise pas à répéter une tentative du même jour UTC.
+- La revue guidée Zoya (option 5) conserve le statut observé seulement. Ne pas renseigner COMPLIANT si le statut n’a pas été vérifié.
+
+### 8. Contrôle croisé V0.7.3
+Suivre MISE_A_JOUR_0.7.3.md. L’option 6 nécessite le registre des réservations du test du 22/12/2026, puis confirme les offres gratuites et reçoit les clés dans une saisie locale masquée. Aucune réutilisation des verdicts en historique ou dans les ordres. Comparaison privée éphémère et résumé agrégé technique partageable seulement. Les dates non établies, anciennes et invalides restent séparées du statut. Ne pas utiliser l'ancien test en parallèle.

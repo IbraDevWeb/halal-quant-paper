@@ -1,0 +1,61 @@
+{
+  "version": "0.6.0",
+  "protocol_id": "HQ-BACKTEST-0.6.0",
+  "created_on": "2026-12-22",
+  "policy_hashes": {
+    "halal_quant/analysis.py": "a5b424a307ca42d27de96855af06e19163e0a8d6f344d47f73df63ff19dbbd78",
+    "halal_quant/compliance.py": "8522da78bc3fbff84d261a7dfe53da377ab3999681a0473a5670d876042e79f5",
+    "halal_quant/data.py": "aee92440e1da01eb6e21b6c573606c2ebd199348ba351976ab31e8f2f4326346",
+    "halal_quant/portfolio.py": "911a275d15886a939ab1a4b8b99550dd8a87fcfa031e05762996515f3134c6d8",
+    "halal_quant/simulation.py": "1d251135cf77f6c6631dd4dd4cb94f1f2bf54feefc0bdebe107ec389f5a667fd",
+    "halal_quant/backtest.py": "5e198812b418e92bc0b9b40a657e33d08d56a8ead4f17203ac06250651086eba"
+  },
+  "partition_plan": [
+    {
+      "role": "development",
+      "start": "2016-01-01",
+      "end": "2020-12-31"
+    },
+    {
+      "role": "validation",
+      "start": "2021-01-01",
+      "end": "2022-12-31"
+    },
+    {
+      "role": "retrospective_test_candidate",
+      "start": "2023-01-01",
+      "end": "2025-12-31"
+    }
+  ],
+  "warmup_min_sessions": 253,
+  "planned_monthly_deposit_eur": 250,
+  "initial_eur": 1000,
+  "parameter_changes": "none during trial; new protocol hash plus append-only trial registry before changes",
+  "planned_variants": [
+    "baseline",
+    "double_execution_cost",
+    "one_session_execution_delay",
+    "missing_or_stale_data",
+    "status_change",
+    "stress"
+  ],
+  "planned_references": [
+    "passive verified investable Islamic fund",
+    "cash+reference exposure matched; same costs/flows"
+  ],
+  "required_pit_evidence_types": [
+    "ANNUAL_FINANCIALS",
+    "CONFORMITY",
+    "CORPORATE_ACTION_COVERAGE",
+    "DAILY_FX",
+    "DAILY_PRICE",
+    "FUND_DOCUMENTS",
+    "MEMBERSHIP",
+    "PURIFICATION",
+    "SESSION_CALENDAR"
+  ],
+  "pre_registration_status": "LOCAL_PROTOCOL_SNAPSHOT_NOT_INDEPENDENTLY_TIME_STAMPED",
+  "historical_test_independent_holdout": false,
+  "notes": "Annual references already observed, no claim of untouched out-of-sample market; real backtest blocked. Future prospective period required.",
+  "real_execution": false
+}
