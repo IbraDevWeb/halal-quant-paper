@@ -2,6 +2,8 @@ name: HALAL QUANT AI - laboratoire synthétique distant
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 1-5" # 02:17 UTC, lundi-vendredi; simulation synthétique seulement
   push:
     branches: [main]
     paths:
