@@ -12,7 +12,7 @@ def render(public_only=False):
         text=text.replace('Laboratoire · v0.7.3','Web public · v0.7.3')
         text=text.replace('Prototype local V0.7.3','Vue publique V0.7.3')
         text=text.replace('Données historiques arrêtées au 22/12/2026','Instantané du 22/12/2026, jamais en direct')
-        text=text.replace('<section id="overview"', '<div class="notice"><div><b>Vue publique en lecture seule.</b> Explorez les simulations fictives et les extraits officiels datés. Aucun accès aux clés, aux cours privés ou aux bases du poste. Les collectes et la sauvegarde restent locales.</div></div><section id="overview"',1)
+        text=text.replace('<!--PUBLIC_SCOPE-->', '<span class="notice-scope"><b>Vue publique en lecture seule.</b> Les clés, les cours privés, les collectes et les bases restent sur votre poste.</span>',1)
     return text
 def build_local():
     (DASH/"supervision.html").write_text(render(),encoding="utf-8")

@@ -4,15 +4,209 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="hq-mode" content="STATIC_PREVIEW"><title>Halal Quant AI — Supervision</title>
 <style>
-:root{color-scheme:dark;--bg:#0d1419;--side:#101c23;--panel:#14232b;--panel2:#182b34;--line:#283d46;--text:#eef6f5;--muted:#a3b7be;--green:#57dfb0;--yellow:#f6cb85;--red:#ff9e92;--blue:#8ebdf5;--radius:14px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;line-height:1.55}button,select,input{font:inherit}button,select,a,input{outline-offset:3px}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--green)}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}a{color:var(--green)}small,.muted{color:var(--muted)}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,34px);line-height:1.2;font-weight:650;letter-spacing:-.7px}h2{font-size:17px;font-weight:650}h3{font-size:14px;font-weight:650}.sub{color:var(--muted);font-size:13px;margin-top:5px}.shell{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
-aside{background:var(--side);border-right:1px solid var(--line);padding:24px 17px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:32px}.brand{display:flex;align-items:center;gap:10px;padding:2px 6px}.brandmark{width:37px;height:37px;border:1px solid #347b69;border-radius:11px;background:#1a493e;display:grid;place-items:center;font-size:16px;font-weight:800;color:#88f5cb;letter-spacing:-1px}.brand b{font-size:15px;letter-spacing:-.35px}.brand small{display:block;font-size:11px;color:var(--muted)}nav{display:flex;flex-direction:column;gap:4px}nav button{display:flex;align-items:center;text-align:left;gap:10px;padding:12px;border:1px solid transparent;background:none;color:var(--muted);border-radius:8px;font-weight:550;white-space:nowrap}nav button:hover{background:#1d3039;color:var(--text)}nav button.active{border-color:#315c53;background:#1b3b34;color:#9cf3d1}nav .navmark{width:19px;text-align:center;font-size:16px}.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding:15px 6px;color:var(--muted);font-size:12px}.sidefoot strong{display:block;color:var(--text);font-size:12px}
-main{width:100%;max-width:1550px;margin:auto;padding:28px 34px 42px;min-width:0}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.eyebrow{font-size:12px;color:var(--green);font-weight:650;letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border-radius:30px;border:1px solid #3c555f;font-size:11px;font-weight:600;white-space:nowrap}.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.pill.warn{background:#3a3123;color:var(--yellow);border-color:#655031}.pill.ok{background:#193e34;color:var(--green);border-color:#346856}.pill.neutral{background:#1c3039;color:#b9c9ce}.notice{border:1px solid #5b5038;background:#2c281e;padding:12px 15px;border-radius:10px;display:flex;gap:12px;align-items:flex-start;color:#ead6b1;margin-bottom:20px;font-size:13px}.notice b{color:#f9dda9}.notice .sign{flex:0 0 17px;font-weight:800}
-.filters{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.label{color:var(--muted);font-size:12px;font-weight:600}.seg{display:inline-flex;background:#0f1b22;border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}.seg button{border:0;background:none;color:var(--muted);padding:7px 12px;border-radius:6px;font-weight:550;font-size:12px;white-space:nowrap}.seg button.selected{background:#28434a;color:var(--text)}select,input{border:1px solid #344d56;background:#122229;color:var(--text);border-radius:8px;padding:9px 11px}input{min-width:0;width:220px}select:hover{border-color:#6c898e}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}.metric,.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}.metric{padding:16px 17px}.metric .label{display:block;font-size:12px}.number{font-size:clamp(20px,2.4vw,27px);font-weight:650;line-height:1.25;letter-spacing:-.8px;font-variant-numeric:tabular-nums;margin:6px 0}.pos{color:var(--green)}.neg{color:var(--red)}.metric .hint{color:var(--muted);font-size:11px}.panel{padding:18px 20px;min-width:0}.panelhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:17px}.twocol{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(245px,1fr);gap:15px;margin-bottom:16px}.chartwrap{position:relative;width:100%;height:265px}canvas{width:100%;height:100%;display:block}.charttip{position:absolute;background:#0d1a21;border:1px solid #45606b;padding:7px 10px;border-radius:7px;font-size:12px;pointer-events:none;z-index:5;white-space:nowrap;box-shadow:0 6px 24px #0005}.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:9px}.legend i{display:inline-block;width:10px;height:3px;margin:0 6px 3px 0;background:var(--green)}.legend .blue{background:var(--blue)}.riskline{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px;padding:10px 0;border-bottom:1px solid #263b43}.riskline:last-child{border:0}.bartrack{height:8px;border-radius:5px;background:#334751;overflow:hidden;margin-top:10px}.barfill{height:100%;background:var(--green)}.portfoliohead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;margin-bottom:7px}.risk-alert{background:#2b2920;border:1px solid #514631;border-radius:8px;padding:9px 10px;color:#edce9b;font-size:12px;margin-top:12px}.tablewrap{overflow:auto;max-width:100%;border-radius:8px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}th{text-align:left;font-size:11px;font-weight:650;color:var(--muted);background:#172a32;padding:11px 12px;letter-spacing:.025em}td{padding:12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}tr:last-child td{border-bottom:0}tr:hover td{background:#192d35}.rowselected td{background:#1b3a34}td.right,th.right{text-align:right}td.wrap{white-space:normal;min-width:160px}.clickrow{cursor:pointer}.clickrow button{color:var(--text);border:0;background:none;padding:0;text-align:left;font-weight:600}.smallbtn,.action{border:1px solid #3c5861;background:#203740;color:#e0ecec;border-radius:8px;padding:9px 13px;font-weight:600;font-size:12px}.action.primary{background:#56d9aa;border-color:#56d9aa;color:#0b241c}.action:hover,.smallbtn:hover{filter:brightness(1.13)}.smallbtn{padding:6px 9px}.btnrow{display:flex;gap:8px;flex-wrap:wrap}.stack{display:grid;gap:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px}.statusbox{padding:12px;background:#102229;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:12px;line-height:1.65}.statusbox b{color:var(--text)}.mono{font-family:var(--mono);font-size:11px;word-break:break-all;white-space:normal}.empty{padding:22px;text-align:center;color:var(--muted)}.pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;color:var(--muted);font-size:12px}.eventdetails{max-height:300px;overflow:auto;background:#0e1c23;border:1px solid var(--line);padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;font-family:var(--mono);font-size:11px}.footer{margin-top:22px;color:var(--muted);font-size:11px}.capsule{display:inline-block;font-size:11px;padding:3px 7px;border-radius:6px;background:#20343e;color:#b4cad2}.capsule.warning{background:#3a3021;color:var(--yellow)}.capsule.ok{background:#1a3b32;color:var(--green)}.section-gap{margin-top:16px}.message{margin-top:12px;padding:10px;color:#c0e8d9;background:#183c32;border:1px solid #426e60;border-radius:8px;font-size:13px}.message.error{background:#42302c;border-color:#79554f;color:#ffd2cc}.hidden,[hidden]{display:none!important}.nowrap{white-space:nowrap}.fine{font-size:11px;color:var(--muted);line-height:1.5}.linkbtn{border:0;background:none;color:var(--green);padding:0;text-align:left;text-decoration:underline;font-size:12px}.sourceslist{margin:12px 0 0;padding-left:17px;color:var(--muted);font-size:12px}
-@media(min-width:1450px){main{padding:34px 45px}.chartwrap{height:295px}}
-@media(max-width:1050px){.shell{grid-template-columns:190px minmax(0,1fr)}aside{padding:20px 10px}main{padding:24px 22px}.twocol{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.riskgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.grid2{grid-template-columns:1fr}}
-@media(max-width:680px){.shell{display:block}aside{height:auto;position:static;padding:13px 15px 8px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}.brandmark{width:32px;height:32px}.sidefoot{display:none}nav{flex-direction:row;overflow-x:auto;gap:3px;padding-bottom:5px}nav button{font-size:12px;padding:8px 10px;gap:5px}nav .navmark{font-size:13px;width:auto}main{padding:17px 13px 25px}.topbar{margin-bottom:17px;align-items:flex-start}.topbar .pill{font-size:10px;padding:4px 7px}.panel{padding:14px 12px}.chartwrap{height:235px}.metrics{gap:9px}.metric{padding:13px}.number{font-size:23px}.riskgrid{display:block}.filters{justify-content:flex-start}.seg button{padding:7px 9px}.notice{font-size:12px;margin-bottom:14px}.panelhead{flex-wrap:wrap}.grid2{grid-template-columns:1fr}.brand small{font-size:10px}table{font-size:12px}th,td{padding:9px}.group{gap:5px}input{width:100%;max-width:230px}.footer{margin-top:16px}}
+/* Halal Quant AI — interface financière sobre, autonome et sans ressources distantes. */
+:root {
+  color-scheme: light;
+  --bg: #f3f2ed; --paper: #fcfbf7; --paper-soft: #eeeee7;
+  --text: #1c2a25; --muted: #606b64; --line: #d6d9ce; --line-strong: #adb6a9;
+  --accent: #205a47; --accent-soft: #e2ebe2; --benchmark: #8b6940;
+  --amber: #79531f; --amber-soft: #f3ebdc; --amber-line: #b89860;
+  --red: #993e35; --red-soft: #f4e3df; --hover: #f0f1eb;
+  --side: #172e28; --side-text: #f4f3e9; --side-muted: #b7c8bc;
+  --side-rule: #3a5146; --side-active: #273f35; --gold: #c9ab73;
+  --chart-grid: #dedfd6; --chart-zero: #9da69a; --chart-fill: rgba(32,90,71,.065);
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141c19; --paper: #1c2621; --paper-soft: #242f29;
+  --text: #eceee6; --muted: #adb9af; --line: #38463d; --line-strong: #657369;
+  --accent: #a4cdb0; --accent-soft: #2a4738; --benchmark: #d1ad78;
+  --amber: #ebcf9c; --amber-soft: #342d21; --amber-line: #a58a56;
+  --red: #efa99d; --red-soft: #402c29; --hover: #28362e;
+  --side: #11251f; --side-text: #f4f3e9; --side-muted: #b7c8bc;
+  --side-rule: #3a5146; --side-active: #273f35; --gold: #c9ab73;
+  --chart-grid: #34443b; --chart-zero: #69796c; --chart-fill: rgba(164,205,176,.075);
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.58 var(--sans); }
+button, select, input { font: inherit }
+button, select, a, input, canvas { outline-offset: 3px }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible, canvas:focus-visible { outline: 2px solid var(--accent) }
+button { cursor: pointer }
+button:disabled, select:disabled { cursor: not-allowed; opacity: .53 }
+a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+small, .muted { color: var(--muted) }
+h1, h2, h3, p { margin: 0 }
+h1 { font-family: var(--serif); font-size: clamp(32px,3.8vw,46px); line-height: 1.12; font-weight: 400; letter-spacing: -1.7px }
+h2 { font-size: 19px; line-height: 1.35; font-weight: 620; letter-spacing: -.45px }
+h3 { font-size: 14px; font-weight: 620 }
+.sub { color: var(--muted); font-size: 13px; margin-top: 5px }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 228px minmax(0,1fr) }
+aside { background: var(--side); color: var(--side-text); padding: 31px 18px 22px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 39px }
+.brand { display: flex; align-items: center; gap: 11px; padding: 0 7px; color: var(--side-text) }
+.brandmark { display: grid; place-items: center; height: 44px; flex: 0 0 44px; border: 1px solid var(--gold); color: var(--gold); font: 23px/1 var(--serif); letter-spacing: -2px; padding-right: 2px }
+.brand b { display: block; font: 19px/1.15 var(--serif); letter-spacing: -.5px; font-weight: 400; white-space: nowrap }
+.brand small { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .075em; margin-top: 4px; color: var(--side-muted) }
+nav { display: flex; flex-direction: column; gap: 4px }
+nav button { display: flex; align-items: center; position: relative; text-align: left; gap: 10px; border: 0; border-left: 2px solid transparent; background: none; color: var(--side-muted); padding: 12px 12px; font-weight: 500; white-space: nowrap }
+nav button:hover { color: var(--side-text); background: var(--side-active) }
+nav button.active { color: var(--side-text); border-left-color: var(--gold); background: var(--side-active); font-weight: 620 }
+nav button:focus-visible, aside a:focus-visible { outline-color: var(--gold) }
+.sidefoot { margin-top: auto; border-top: 1px solid var(--side-rule); padding: 17px 7px 0; color: var(--side-muted); font-size: 12px; line-height: 1.8 }
+.sidefoot strong { display: block; color: var(--side-text); font-size: 12px; margin-bottom: 4px; font-weight: 600 }
+.sidefoot a { display: inline-block; color: var(--gold); font-size: 12px; margin-top: 16px }
+main { width: 100%; max-width: 1650px; margin: 0 auto; padding: 31px clamp(23px,3.5vw,56px) 36px; min-width: 0 }
+.topbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 18px; padding-bottom: 19px; border-bottom: 1px solid var(--line-strong) }
+.eyebrow { color: var(--accent); font-size: 10px; text-transform: uppercase; letter-spacing: .13em; font-weight: 650; margin-bottom: 7px }
+.header-meta { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; text-align: right }
+.header-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
+.reference-date { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums }
+.theme-toggle { color: var(--muted); background: transparent; border: 0; border-bottom: 1px solid var(--line-strong); padding: 3px 0; font-size: 11px }
+.theme-toggle:hover { color: var(--text) }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px; border: 1px solid var(--line); font-size: 11px; font-weight: 600; white-space: nowrap; border-radius: 2px }
+.pill::before { content: ""; display: block; width: 5px; height: 5px; background: currentColor; border-radius: 50%; flex-shrink: 0 }
+.pill.warn { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-line) }
+.pill.ok { background: var(--accent-soft); color: var(--accent) }
+.pill.neutral { background: var(--paper-soft); color: var(--muted) }
+.notice { border-left: 3px solid var(--amber-line); background: var(--amber-soft); padding: 12px 15px; color: var(--amber); margin-bottom: 22px; font-size: 12px; line-height: 1.6 }
+.notice b { font-weight: 700 }
+.notice .notice-scope { display: block; margin-top: 4px }
+.filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 15px; margin-bottom: 14px }
+.group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.label { color: var(--muted); font-size: 12px; font-weight: 600 }
+.seg { display: inline-flex; border-bottom: 1px solid var(--line); gap: 0; min-width: 0 }
+.seg button { border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); padding: 8px 12px; font-weight: 550; font-size: 12px; white-space: nowrap }
+.seg button.selected { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700 }
+.seg button:hover { color: var(--text); background: var(--hover) }
+select, input { border: 1px solid var(--line-strong); background: var(--paper); color: var(--text); border-radius: 3px; padding: 7px 10px; font-size: 13px; max-width: 100% }
+input { min-width: 0; width: 220px }
+select:hover, input:hover { border-color: var(--accent) }
+.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; background: var(--paper); border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+#metrics { grid-template-columns: 1.27fr repeat(3,minmax(0,1fr)); }
+.metric { min-width: 0; padding: 17px clamp(13px,1.8vw,25px); border-right: 1px solid var(--line) }
+.metric:last-child { border-right: 0 }
+.metric .label { display: block; font-size: 11px; letter-spacing: .035em; font-weight: 600 }
+.number { font-size: clamp(23px,2.4vw,31px); font-weight: 520; line-height: 1.28; letter-spacing: -1px; font-variant-numeric: tabular-nums lining-nums; margin: 6px 0; white-space: nowrap }
+#metrics .metric:first-child .number { font-family: var(--serif); font-size: clamp(28px,3.5vw,43px); font-weight: 400; letter-spacing: -1.5px; color: var(--accent); margin: 1px 0 4px; line-height: 1.15 }
+.pos { color: var(--accent) }.neg { color: var(--red) }
+.metric .hint { color: var(--muted); font-size: 11px; line-height: 1.4 }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 2px; padding: 21px 23px; min-width: 0 }
+.panelhead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px }
+.twocol { display: grid; grid-template-columns: minmax(0,2.5fr) minmax(250px,1fr); gap: 18px; margin-bottom: 20px }
+.chartwrap { position: relative; width: 100%; height: 275px }
+canvas { width: 100%; height: 100%; display: block }
+.charttip { position: absolute; background: var(--paper); color: var(--text); border: 1px solid var(--line-strong); border-radius: 2px; padding: 7px 10px; font-size: 12px; pointer-events: none; z-index: 5; white-space: nowrap; box-shadow: 0 3px 12px #0001 }
+.legend { display: flex; gap: 20px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 11px }
+.legend i { display: inline-block; width: 20px; height: 0; margin: 0 7px 3px 0; border-top: 2px solid var(--accent) }
+.legend .blue { border-top: 2px dashed var(--benchmark) }
+.riskline { display: flex; justify-content: space-between; gap: 10px; align-items: center; font-size: 13px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.riskline strong, .portfoliohead strong { font-weight: 620; font-variant-numeric: tabular-nums; white-space: nowrap }
+.riskline:last-child { border: 0 }
+.bartrack { height: 5px; border-radius: 0; background: var(--line); overflow: hidden; margin-top: 11px }
+.barfill { height: 100%; background: var(--accent) }
+.portfoliohead { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 13px; margin-bottom: 7px }
+.risk-alert { background: var(--amber-soft); border-left: 2px solid var(--amber-line); color: var(--amber); padding: 8px 10px; font-size: 11px; margin-top: 12px }
+.tablewrap { overflow: auto; max-width: 100%; scrollbar-color: var(--line-strong) var(--paper-soft); scrollbar-width: thin }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 13px; }
+th { text-align: left; color: var(--muted); background: var(--paper-soft); font-size: 10px; font-weight: 650; padding: 12px 11px; letter-spacing: .065em; text-transform: uppercase; border-bottom: 1px solid var(--line) }
+td { padding: 12px 11px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: 0 }
+tr:hover td { background: var(--hover) }
+.rowselected td { background: var(--accent-soft) }
+.rowselected td:first-child { box-shadow: inset 2px 0 var(--accent) }
+.rowselected:hover td { background: var(--accent-soft) }
+td.right, th.right { text-align: right }
+td.wrap { white-space: normal; min-width: 150px }
+.clickrow { cursor: pointer }
+.clickrow button { color: var(--text); border: 0; background: none; padding: 0; text-align: left; font-weight: 600 }
+.smallbtn, .action { border: 1px solid var(--line-strong); color: var(--text); background: transparent; border-radius: 3px; padding: 7px 11px; font-weight: 600; font-size: 12px }
+.action.primary { color: var(--paper); background: var(--accent); border-color: var(--accent) }
+.action:hover:not(:disabled), .smallbtn:hover:not(:disabled) { background: var(--paper-soft); border-color: var(--accent) }
+.action.primary:hover:not(:disabled) { background: var(--text); border-color: var(--text) }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap }
+.stack { display: grid; gap: 16px }
+.grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 18px }
+.statusbox { padding: 13px 15px; background: var(--paper-soft); border: 1px solid var(--line); border-radius: 2px; color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere }
+.statusbox b { color: var(--text) }
+.mono { font-family: var(--mono); font-size: 11px; word-break: break-all; white-space: normal }
+.empty { padding: 20px; text-align: center; color: var(--muted) }
+.pagination { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; color: var(--muted); font-size: 12px; gap: 10px }
+.eventdetails { max-height: 300px; overflow: auto; background: var(--paper-soft); color: var(--text); border: 1px solid var(--line); padding: 12px; border-radius: 2px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font: 11px/1.55 var(--mono) }
+.footer { margin-top: 27px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px }
+.capsule { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 2px; background: var(--paper-soft); color: var(--muted); border: 1px solid var(--line) }
+.capsule.warning { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-line) }
+.capsule.ok { background: var(--accent-soft); color: var(--accent) }
+.section-gap { margin-top: 18px }
+.message { margin-top: 12px; padding: 10px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--line); font-size: 13px }
+.message.error { background: var(--red-soft); color: var(--red) }
+.hidden, [hidden] { display: none !important }
+.nowrap { white-space: nowrap }
+.fine { font-size: 11px; color: var(--muted); line-height: 1.5 }
+.linkbtn { border: 0; background: none; color: var(--accent); padding: 0; text-align: left; font-weight: 650; font-size: 13px }
+.linkbtn:hover { text-decoration: underline; text-underline-offset: 3px }
+.sourceslist { margin: 12px 0 0; padding-left: 17px; color: var(--muted); font-size: 12px }
+@media (min-width:1450px) { .chartwrap { height: 320px } }
+@media (max-width:1180px) {
+  .shell { grid-template-columns: 202px minmax(0,1fr) }
+  aside { padding-left: 12px; padding-right: 12px }
+  .brand { gap: 9px; padding: 0 4px } .brand b { font-size: 17px } .brandmark { flex-basis: 39px; height: 39px }
+  main { padding: 25px 24px 32px }
+  .twocol { grid-template-columns: minmax(0,1.8fr) minmax(232px,1fr); gap: 14px }
+  .panel { padding: 17px 16px }
+  .metric { padding: 14px 12px }
+  .number { font-size: 25px }
+}
+@media (max-width:990px) {
+  .twocol { grid-template-columns: 1fr }
+  .riskgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px }
+  #metrics, .metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .metric:nth-child(2) { border-right: 0 }
+  .metric:nth-child(-n+2) { border-bottom: 1px solid var(--line) }
+  .grid2 { grid-template-columns: 1fr }
+  .topbar { align-items: flex-start }
+}
+@media (max-width:760px) {
+  .shell { display: block }
+  aside { position: static; height: auto; padding: 14px 15px 0; gap: 12px }
+  .brandmark { height: 35px; flex-basis: 35px; font-size: 20px }
+  .brand b { font-size: 18px }
+  .sidefoot { display: none }
+  nav { flex-direction: row; overflow-x: auto; gap: 0; scrollbar-width: thin; scrollbar-color: var(--side-rule) var(--side); }
+  nav button { font-size: 12px; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; }
+  nav button.active { border-left-color: transparent; border-bottom-color: var(--gold) }
+  main { padding: 19px 16px 27px }
+  h1 { font-size: 34px; letter-spacing: -1.35px }
+  .topbar { flex-direction: column; gap: 13px; margin-bottom: 14px; padding-bottom: 13px }
+  .header-meta { align-items: flex-start; text-align: left; flex-direction: row-reverse; flex-wrap: wrap; justify-content: flex-end; gap: 5px 13px; width: 100% }
+  .header-tools { justify-content: flex-start }
+  .reference-date { align-self: center }
+  .notice { margin-bottom: 16px; padding: 10px 11px; font-size: 12px }
+  .chartwrap { height: 240px }
+  .grid2, .twocol { gap: 13px }
+  .panelhead { flex-wrap: wrap }
+  .filters { justify-content: flex-start; gap: 10px }
+  .seg { max-width: 100%; overflow-x: auto }
+  .seg button { padding: 8px 10px }
+  .panel { padding: 15px 13px }
+  .metrics { margin-bottom: 16px }
+  .metric { padding: 14px 12px }
+  .riskgrid { display: block }
+  .number { font-size: 25px; letter-spacing: -.7px }
+  #metrics .metric:first-child .number { font-size: 30px }
+  table { font-size: 12px } th,td { padding: 10px 9px }
+  .group { gap: 6px } input { width: min(100%,230px) }
+  .footer { margin-top: 20px }
+}
+@media (max-width:360px) {
+  main { padding-left: 11px; padding-right: 11px }
+  .metric { padding-left: 9px; padding-right: 9px }
+  .number { font-size: 22px } #metrics .metric:first-child .number { font-size: 26px }
+  .seg button { padding: 7px 8px }
+}
 </style>
 </head>
 <body>
@@ -20,18 +214,18 @@ main{width:100%;max-width:1550px;margin:auto;padding:28px 34px 42px;min-width:0}
 <aside>
  <div class="brand"><div class="brandmark" aria-hidden="true">HQ</div><div><b>Halal Quant AI</b><small>Laboratoire · v0.7.3</small></div></div>
  <nav aria-label="Navigation">
-  <button data-tab="overview" class="active"><span class="navmark" aria-hidden="true">▥</span> Portefeuilles</button>
-  <button data-tab="collection"><span class="navmark" aria-hidden="true">↓</span> Collecte réelle</button>
-  <button data-tab="conformity"><span class="navmark" aria-hidden="true">✓</span> Conformité</button>
-  <button data-tab="history"><span class="navmark" aria-hidden="true">⌁</span> Historique réel</button>
-  <button data-tab="journal"><span class="navmark" aria-hidden="true">≡</span> Journal</button>
-  <button data-tab="system"><span class="navmark" aria-hidden="true">⚙</span> Supervision</button>
+  <button data-tab="overview" class="active">Portefeuilles</button>
+  <button data-tab="collection">Collecte réelle</button>
+  <button data-tab="conformity">Conformité</button>
+  <button data-tab="history">Historique réel</button>
+  <button data-tab="journal">Journal</button>
+  <button data-tab="system">Supervision</button>
  </nav>
- <div class="sidefoot"><strong>Simulation uniquement</strong>0 € engagés · Aucun courtier<br>Référentiel AAOIFI à vérifier</div>
+ <div class="sidefoot"><strong>Simulation uniquement</strong>0 € engagés · Aucun courtier<br>Référentiel AAOIFI à vérifier<br><a href="https://github.com/IbraDevWeb/halal-quant-paper/actions/workflows/lab.yml" target="_blank" rel="noopener noreferrer">Exécutions GitHub ↗</a></div>
 </aside>
 <main>
-<header class="topbar"><div><div class="eyebrow">Laboratoire quantitatif islamique</div><h1 id="page-title">Portefeuilles virtuels</h1><p id="page-sub" class="sub">Comparez les quatre comptes à paramètres et apports identiques.</p></div><div class="pill warn" id="mode-label">Consultation en lecture seule</div></header>
-<div id="permanent-warning" class="notice"><span class="sign">!</span><div><b>Laboratoire fictif — aucune exécution réelle.</b> Les scénarios ne sont ni des prévisions ni des performances de marché. Le paper trading prospectif reste bloqué faute de données et de conformité qualifiées.</div></div>
+<header class="topbar"><div><div class="eyebrow">Laboratoire quantitatif islamique</div><h1 id="page-title">Portefeuilles virtuels</h1><p id="page-sub" class="sub">Comparez les quatre comptes à paramètres et apports identiques.</p></div><div class="header-meta"><div class="header-tools"><span class="pill neutral" id="mode-label">Consultation en lecture seule</span><button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false">Mode nuit</button></div><div class="reference-date" id="reference-date"></div></div></header>
+<div id="permanent-warning" class="notice"><div><b>Simulation fictive — aucune exécution réelle.</b> Les résultats ne sont ni des prévisions ni des performances de marché. Paper trading prospectif bloqué : données et conformité non qualifiées.<!--PUBLIC_SCOPE--></div></div>
 <section id="overview" class="view">
  <div class="filters"><div class="group"><label class="label" for="case">Scénario</label><select id="case"><option value="base">Base</option><option value="double_cost">Frais doublés</option><option value="stress">Crise synthétique</option></select></div><div class="seg" id="profile-tabs" aria-label="Portefeuille sélectionné"><button data-profile="P">Prudent</button><button data-profile="E" class="selected">Équilibré</button><button data-profile="D">Dynamique</button><button data-profile="B">Passif</button></div></div>
  <div class="metrics" id="metrics"></div>
@@ -60,7 +254,7 @@ main{width:100%;max-width:1550px;margin:auto;padding:28px 34px 42px;min-width:0}
 <section id="history" class="view" hidden>
  <div class="notice"><div><b>Diagnostic annuel réel, distinct des simulations.</b> Références USD converties en EUR aux changes BCE de fin d'année. Aucun ordre, aucun versement mensuel ni conformité historique vérifiée ; baisse maximale uniquement observée en fin d'année.</div></div>
  <div id="annual-cards" class="grid2"></div>
- <div class="panel section-gap"><div class="panelhead"><div><h2>Rendements annuels indicatifs en euros</h2><p class="sub">2016–2025 · Rendements à la VL, réinvestissement selon convention du gestionnaire</p></div><button class="smallbtn" id="export-annual">Exporter CSV</button></div><div class="chartwrap"><canvas id="annual-chart" role="img" aria-label="Rendement annuel des deux ETF de référence"></canvas></div><div class="legend"><span><i></i>World Islamic</span><span><i class="blue"></i>USA Islamic</span></div><div class="tablewrap section-gap"><table><thead><tr><th>Année</th><th class="right">World USD</th><th class="right">World EUR</th><th class="right">USA USD</th><th class="right">USA EUR</th></tr></thead><tbody id="annual-table"></tbody></table></div></div>
+ <div class="panel section-gap"><div class="panelhead"><div><h2>Rendements annuels indicatifs en euros</h2><p class="sub">2016–2025 · Rendements à la VL, réinvestissement selon convention du gestionnaire</p></div><button class="smallbtn" id="export-annual">Exporter CSV</button></div><div id="annual-visual"><div class="chartwrap"><canvas id="annual-chart" role="img" aria-label="Rendement annuel des deux ETF de référence"></canvas></div><div class="legend"><span><i></i>World Islamic</span><span><i class="blue"></i>USA Islamic</span></div></div><div class="tablewrap section-gap"><table><thead><tr><th>Année</th><th class="right">World USD</th><th class="right">World EUR</th><th class="right">USA USD</th><th class="right">USA EUR</th></tr></thead><tbody id="annual-table"></tbody></table></div></div>
 </section>
 <section id="journal" class="view" hidden>
  <div class="panel"><div class="panelhead"><div><h2>Journal des événements fictifs</h2><p class="sub" id="journal-context"></p></div><button id="export-journal" class="smallbtn">Exporter JSON complet</button></div><div class="group" style="margin-bottom:12px"><label for="event-case" class="label">Scénario</label><select id="event-case"><option value="base">Base</option><option value="double_cost">Frais doublés</option><option value="stress">Crise synthétique</option></select><label for="event-profile" class="label">Profil</label><select id="event-profile"><option value="P">Prudent</option><option value="E">Équilibré</option><option value="D">Dynamique</option><option value="B">Passif</option></select><label for="event-type" class="label">Type</label><select id="event-type"><option value="ALL">Tous</option><option value="TRADE">Trade</option><option value="REJECT">Rejet</option><option value="ALERT">Alerte</option><option value="SIGNAL">Signal</option><option value="DEPOSIT">Apport</option><option value="DIVIDEND">Dividende</option><option value="SPLIT">Split</option></select><input id="event-search" type="search" placeholder="Identifiant, motif, date…" aria-label="Rechercher dans les événements"></div><div class="tablewrap"><table><thead><tr><th>Horodatage fictif UTC</th><th>Événement</th><th>Instrument / motif</th><th class="right">Cash après</th><th></th></tr></thead><tbody id="event-table"></tbody></table></div><div class="pagination"><span id="event-count"></span><div class="btnrow"><button id="previous-page" class="smallbtn">Précédent</button><button id="next-page" class="smallbtn">Suivant</button></div></div><pre id="event-detail" class="eventdetails section-gap" hidden></pre></div>
@@ -87,6 +281,17 @@ const local=token!=='STATIC_PREVIEW'&&location.protocol==='http:';
 const names=data.profiles, keys=['P','E','D','B'];
 const caseNames={base:'Base',double_cost:'Frais doublés',stress:'Crise synthétique'};
 const q=id=>document.getElementById(id);
+const themeRoot=document.documentElement;
+const palette=()=>{const css=getComputedStyle(themeRoot);return {accent:css.getPropertyValue('--accent').trim(),benchmark:css.getPropertyValue('--benchmark').trim(),muted:css.getPropertyValue('--muted').trim(),grid:css.getPropertyValue('--chart-grid').trim(),zero:css.getPropertyValue('--chart-zero').trim(),fill:css.getPropertyValue('--chart-fill').trim()}};
+function applyTheme(theme,persist=false){
+ const dark=theme==='dark';themeRoot.dataset.theme=dark?'dark':'light';
+ q('theme-toggle').textContent=dark?'Mode clair':'Mode nuit';q('theme-toggle').setAttribute('aria-pressed',String(dark));
+ if(persist){try{localStorage.setItem('hq.theme',themeRoot.dataset.theme)}catch(_){}}
+}
+let savedTheme='light';try{if(localStorage.getItem('hq.theme')==='dark')savedTheme='dark'}catch(_){}
+applyTheme(savedTheme);
+q('theme-toggle').onclick=()=>{applyTheme(themeRoot.dataset.theme==='dark'?'light':'dark',true);drawMain();drawAnnual()};
+q('reference-date').textContent='Instantané de référence · '+new Date(data.prospective.as_of).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=x=>Number(x).toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2});
 const n=(x,d=2)=>Number(x).toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -108,18 +313,18 @@ function drawGraph(canvas,series,dates,format,{bars=false,zero=false}={}){
  const rect=canvas.getBoundingClientRect();if(rect.width<30||rect.height<30)return null;
  const ratio=Math.min(devicePixelRatio||1,2),w=rect.width,h=rect.height;
  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
- const c=canvas.getContext('2d');c.scale(ratio,ratio);
+ const c=canvas.getContext('2d');c.scale(ratio,ratio);const colors=palette();
  const vals=series.flatMap(s=>s.values), lo0=Math.min(...vals,zero?0:Infinity),hi0=Math.max(...vals,zero?0:-Infinity);
  const range=hi0-lo0||1, lo=lo0-range*.10, hi=hi0+range*.13;
  const pad={l:w<400?52:65,r:15,t:16,b:28},pw=w-pad.l-pad.r,ph=h-pad.t-pad.b;
  const xx=i=>pad.l+(bars?((i+.5)/dates.length):i/Math.max(1,dates.length-1))*pw,yy=v=>pad.t+(hi-v)/(hi-lo)*ph;
- c.font='11px system-ui';c.fillStyle='#a3b7be';c.textAlign='right';
- for(let i=0;i<5;i++){let v=lo+i*(hi-lo)/4,y=yy(v);c.strokeStyle='#2a404a';c.lineWidth=1;c.beginPath();c.moveTo(pad.l,y);c.lineTo(w-pad.r,y);c.stroke();c.fillText(format(v),pad.l-8,y+4)}
- if(zero){c.strokeStyle='#5b737b';c.beginPath();c.moveTo(pad.l,yy(0));c.lineTo(w-pad.r,yy(0));c.stroke()}
+ c.font='11px Segoe UI, system-ui, sans-serif';c.fillStyle=colors.muted;c.textAlign='right';
+ for(let i=0;i<5;i++){let v=lo+i*(hi-lo)/4,y=yy(v);c.strokeStyle=colors.grid;c.lineWidth=1;c.beginPath();c.moveTo(pad.l,y);c.lineTo(w-pad.r,y);c.stroke();c.fillText(format(v),pad.l-8,y+4)}
+ if(zero){c.strokeStyle=colors.zero;c.beginPath();c.moveTo(pad.l,yy(0));c.lineTo(w-pad.r,yy(0));c.stroke()}
  const ticks=bars?(w<520?[0,2,4,6,9]:dates.map((_,i)=>i)):[0,Math.floor((dates.length-1)/4),Math.floor((dates.length-1)/2),Math.floor((dates.length-1)*3/4),dates.length-1];
- c.textAlign='center';c.fillStyle='#a3b7be';for(const i of ticks){let label=bars?dates[i]:dates[i].slice(5).split('-').reverse().join('/');c.fillText(label,Math.max(pad.l,Math.min(w-25,xx(i))),h-9)}
+ c.textAlign='center';c.fillStyle=colors.muted;for(const i of ticks){let label=bars?dates[i]:dates[i].slice(5).split('-').reverse().join('/');c.fillText(label,Math.max(pad.l,Math.min(w-25,xx(i))),h-9)}
  if(bars){const bw=Math.max(2,pw/dates.length/3);series.forEach((s,j)=>{c.fillStyle=s.color;s.values.forEach((v,i)=>{c.fillRect(xx(i)+(j-(series.length-1)/2)*bw-bw/2,Math.min(yy(v),yy(0)),bw*.89,Math.max(1,Math.abs(yy(v)-yy(0))));});});}
- else{series.forEach((s,j)=>{if(j===0){const gradient=c.createLinearGradient(0,pad.t,0,pad.t+ph);gradient.addColorStop(0,'rgba(87,223,176,.18)');gradient.addColorStop(1,'rgba(87,223,176,0)');c.beginPath();s.values.forEach((v,i)=>i?c.lineTo(xx(i),yy(v)):c.moveTo(xx(i),yy(v)));c.lineTo(xx(s.values.length-1),pad.t+ph);c.lineTo(xx(0),pad.t+ph);c.closePath();c.fillStyle=gradient;c.fill()}c.strokeStyle=s.color;c.lineWidth=j===0?2.4:1.8;c.setLineDash(j===0?[]:[5,4]);c.beginPath();s.values.forEach((v,i)=>i?c.lineTo(xx(i),yy(v)):c.moveTo(xx(i),yy(v)));c.stroke();c.setLineDash([])})}
+ else{series.forEach((s,j)=>{if(j===0){c.beginPath();s.values.forEach((v,i)=>i?c.lineTo(xx(i),yy(v)):c.moveTo(xx(i),yy(v)));c.lineTo(xx(s.values.length-1),pad.t+ph);c.lineTo(xx(0),pad.t+ph);c.closePath();c.fillStyle=colors.fill;c.fill()}c.strokeStyle=s.color;c.lineWidth=j===0?2.2:1.6;c.lineJoin='round';c.lineCap='round';c.setLineDash(j===0?[]:[5,4]);c.beginPath();s.values.forEach((v,i)=>i?c.lineTo(xx(i),yy(v)):c.moveTo(xx(i),yy(v)));c.stroke();c.setLineDash([])})}
  return {series,dates,xx,yy,pad,pw,format};
 }
 function caseData(){return data.cases[state.case]}
@@ -140,7 +345,7 @@ function renderOverview(){
  q('rules').innerHTML=riskLine('Exposition cible maximale à l’achat',pct(100*Number(pol.exposure),0))+riskLine('Plafond par action',pct(100*Number(pol.stock_cap),0))+riskLine('Plafond par ETF',pct(100*Number(pol.etf_cap),0))+riskLine('Poids long / moyen / court',pol.horizon_weights.join(' / ')+' %')+'<p class="fine section-gap">Purification non chiffrée. Les caps ne garantissent pas l’exposition après variation des prix.</p>';
  drawMain();
 }
-function drawMain(){if(state.tab!=='overview')return;const c=caseData(),p=account(),b=c.portfolios.B,extract=v=>v.daily.map(d=>state.chart==='nav'?Number(d.nav_eur):(Number(d.twr_index)-1)*100);const series=[{name:names[state.profile],values:extract(p),color:'#57dfb0'}];if(state.profile!=='B')series.push({name:'Passif',values:extract(b),color:'#8ebdf5'});graph=drawGraph(q('chart'),series,p.daily.map(d=>d.date),state.chart==='nav'?v=>n(v,0)+' €':v=>pct(v,0));q('charttip').hidden=true;}
+function drawMain(){if(state.tab!=='overview')return;const c=caseData(),p=account(),b=c.portfolios.B,extract=v=>v.daily.map(d=>state.chart==='nav'?Number(d.nav_eur):(Number(d.twr_index)-1)*100);const series=[{name:names[state.profile],values:extract(p),color:palette().accent}];if(state.profile!=='B')series.push({name:'Passif',values:extract(b),color:palette().benchmark});graph=drawGraph(q('chart'),series,p.daily.map(d=>d.date),state.chart==='nav'?v=>n(v,0)+' €':v=>pct(v,0));q('charttip').hidden=true;}
 q('chart').addEventListener('pointermove',e=>{if(!graph)return;const x=e.offsetX, i=Math.max(0,Math.min(graph.dates.length-1,Math.round((x-graph.pad.l)/graph.pw*(graph.dates.length-1))));const tip=q('charttip');tip.innerHTML='<b>'+esc(graph.dates[i])+'</b><br>'+graph.series.map(s=>esc(s.name)+': '+esc(graph.format(s.values[i]))).join('<br>');tip.hidden=false;tip.style.left=Math.max(4,Math.min(q('chartwrap').clientWidth-tip.offsetWidth-4,x+12))+'px';tip.style.top='12px'});
 q('chart').addEventListener('pointerleave',()=>q('charttip').hidden=true);
 function renderAssets(){
@@ -157,13 +362,14 @@ function renderAssets(){
 }
 function renderAnnual(){
  const a=data.annual.funds;
+ q('annual-visual').hidden=a.length!==2;
  if(a.length!==2){q('annual-cards').innerHTML='<div class="panel"><h2>Historique non publié</h2><p class="sub">Les séries observées restent sur le poste, tant que les droits de republication ne sont pas établis. Les simulations fictives sont accessibles dans Portefeuilles.</p></div>';q('annual-table').innerHTML='<tr><td colspan="5" class="empty">Données locales uniquement.</td></tr>';q('export-annual').disabled=true;return;}
  q('export-annual').disabled=false;
  q('annual-cards').innerHTML=a.map(f=>'<div class="panel"><p class="label">'+esc(f.isin)+'</p><h2>'+esc(f.name)+'</h2><div class="number pos">'+signed(f.eur_approx.cumulative_pct)+'</div><p class="sub">Cumul EUR indicatif 2016–2025</p>'+riskLine('Annualisé',pct(f.eur_approx.cagr_pct))+riskLine('Années négatives',f.eur_approx.negative_periods+'/10')+riskLine('Baisse max. annuelle',pct(f.eur_approx.max_drawdown_observed_pct))+'<p class="fine section-gap">Conformité historique non vérifiée. <a target="_blank" rel="noopener noreferrer" href="'+esc(f.source_url)+'">Fiche officielle iShares</a></p></div>').join('');
  q('annual-table').innerHTML=a[0].annual_rows.map((r,i)=>{const u=a[1].annual_rows[i];return '<tr>'+cell(r.year)+cell(signed(r.usd_return_pct),'right '+sign(r.usd_return_pct))+cell(signed(r.eur_return_pct_approx),'right '+sign(r.eur_return_pct_approx))+cell(signed(u.usd_return_pct),'right '+sign(u.usd_return_pct))+cell(signed(u.eur_return_pct_approx),'right '+sign(u.eur_return_pct_approx))+'</tr>'}).join('');
  drawAnnual();
 }
-function drawAnnual(){if(state.tab!=='history')return;const a=data.annual.funds;if(a.length!==2)return;drawGraph(q('annual-chart'),a.map((f,i)=>({name:f.name,values:f.annual_rows.map(r=>r.eur_return_pct_approx),color:i?'#8ebdf5':'#57dfb0'})),a[0].annual_rows.map(r=>String(r.year)),v=>pct(v,0),{bars:true,zero:true})}
+function drawAnnual(){if(state.tab!=='history')return;const a=data.annual.funds;if(a.length!==2)return;drawGraph(q('annual-chart'),a.map((f,i)=>({name:f.name,values:f.annual_rows.map(r=>r.eur_return_pct_approx),color:i?palette().benchmark:palette().accent})),a[0].annual_rows.map(r=>String(r.year)),v=>pct(v,0),{bars:true,zero:true})}
 function filteredEvents(){const t=q('event-type').value,search=q('event-search').value.trim().toLowerCase();return account().ledger.map((e,i)=>({e,i})).filter(({e})=>(t==='ALL'||e.type===t)&&(!search||JSON.stringify(e).toLowerCase().includes(search)))}
 function renderJournal(){q('event-case').value=state.case;q('event-profile').value=state.profile;q('journal-context').textContent=caseNames[state.case]+' · '+names[state.profile]+' · Dates de laboratoire fictives';const objects=filteredEvents();const pages=Math.max(1,Math.ceil(objects.length/20));state.page=Math.max(0,Math.min(state.page,pages-1));const rows=objects.slice(state.page*20,state.page*20+20);q('event-table').innerHTML=rows.map(({e,i})=>'<tr>'+cell(e.at.replace('T',' ').replace('Z',''))+'<td><span class="capsule '+(e.type==='REJECT'||e.type==='ALERT'?'warning':'')+'">'+esc(eventLabels[e.type]||e.type)+'</span></td>'+cell([e.side,e.instrument_id?assetLabel(e.instrument_id):'',e.reason].filter(Boolean).join(' · ')||'—','wrap')+cell(money(e.cash_after_eur),'right')+'<td><button class="smallbtn" data-event="'+i+'">Voir</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">Aucun événement correspondant</td></tr>';q('event-count').textContent=objects.length+' événements · Page '+(state.page+1)+' / '+pages;q('previous-page').disabled=state.page===0;q('next-page').disabled=state.page>=pages-1;q('event-detail').hidden=true;}
 function renderSystem(){q('research-tasks').innerHTML=data.research_plan.tasks.map(t=>'<tr>'+cell(t.title)+cell(t.status==='BLOCKED'?'Bloqué':t.status==='OBSERVED'?'Observé':'À vérifier')+cell(t.detail,'wrap')+'</tr>').join('');let s=state.status;q('mode-label').textContent=local?'Serveur local · fictif':'Consultation en lecture seule';q('lab-status').textContent=local?(s?.paused?'En pause':s?'Prêt (fictif)':'Non connecté'):'Consultation';q('local-sub').textContent=local?(s?.last_source_audit?'Dernier audit local : '+s.last_source_audit.as_of.slice(0,19).replace('T',' ')+' UTC':'Stockage SQLite persistant'):'Vue statique, sans moteur connecté';q('local-explanation').textContent=local?'Une exécution recalcule le scénario et le vérifie contre la référence figée, puis l’enregistre de façon atomique. Un second clic sur le même scénario réutilise le résultat.':'Ce fichier affiche les simulations archivées. Pour recalculer, mettre en pause ou sauvegarder, utilisez Lancer_HALAL_QUANT_AI.bat dans le dépôt cloné sur votre ordinateur.';q('run').disabled=!local||!s||s.paused||state.busy;q('pause').disabled=!local||!s||state.busy;q('backup').disabled=!local||!s||state.busy;q('source-audit').disabled=!local||!s||state.busy;q('refresh').disabled=!local||state.busy;q('export-ops').disabled=!s;q('pause').textContent=s?.paused?'Reprendre le laboratoire':'Mettre en pause';q('integrity').textContent=s?.integrity_verified?'Intégrité vérifiée':'Non connecté';q('integrity').className='pill '+(s?.integrity_verified?'ok':'neutral');
