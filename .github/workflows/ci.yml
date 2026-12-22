@@ -1,0 +1,37 @@
+name: HALAL QUANT AI - tests hors ligne
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hq-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout (lecture seule)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Versions des outils
+        run: |
+          python3 --version
+          node --version
+      - name: Générer la vue publique et contrôler la reproductibilité
+        run: |
+          python3 -m dashboard.build
+          git diff --exit-code -- docs/index.html docs/.nojekyll
+      - name: Vérifier les scénarios, les blocages et la séparation des données
+        run: python3 -m unittest discover -v
+      - name: Vérifier la navigation et les gardes JS
+        run: node tests/check_dashboard.js

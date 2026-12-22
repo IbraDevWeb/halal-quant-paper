@@ -8,6 +8,10 @@ Le site statique GitHub Pages est fourni dans `docs/index.html`. Il affiche quat
 
 La publication se configure dans Settings → Pages → Deploy from a branch → main → /docs. Lorsque GitHub confirme la publication, la vue web du projet est accessible à l'adresse https://ibradevweb.github.io/halal-quant-paper/ .
 
+## Feuille de route et contrôles
+
+Voir [FEUILLE_DE_ROUTE.md](FEUILLE_DE_ROUTE.md) pour les prochaines étapes. La CI du dépôt reconstruit la vue publique et vérifie les tests hors ligne ; aucune clé ni collecte financière, aucune publication de données locales ni transaction.
+
 ## Application locale — Windows, sans commandes
 
 1. Cloner le dépôt une fois avec GitHub Desktop (Code → Open with GitHub Desktop).
