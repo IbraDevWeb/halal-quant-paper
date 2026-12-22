@@ -1,0 +1,32 @@
+name: HALAL QUANT AI - laboratoire synthétique distant
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/lab.yml'
+      - 'halal_quant/cloud_lab.py'
+      - 'halal_quant/supervision.py'
+      - 'halal_quant/research_plan.py'
+      - 'examples/phase5_*.json'
+      - 'examples/phase6_protocol.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hq-synthetic-lab
+  cancel-in-progress: false
+
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout (lecture seule)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Recalculer les 3 scénarios et les 4 profils fictifs
+        run: python3 -m halal_quant.cloud_lab
