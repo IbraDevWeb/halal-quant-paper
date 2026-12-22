@@ -66,8 +66,10 @@ def accepted_target(source,i,url):
 def price_url(i):
     if i not in PILOT:raise DataError("Instrument non autorisé")
     return TWELVE_URL+"?"+urllib.parse.urlencode({"symbol":i.split(":")[1],"interval":"1day","exchange":"NASDAQ","outputsize":"100","adjust":"none"})
-def target(source,i):
-    if source=="ECB" and i=="GLOBAL":return ECB_URL
+def target(source,i,*,ecb_format="csv"):
+    if source=="ECB" and i=="GLOBAL":
+        if ecb_format not in ("csv","xml"):raise DataError("Format BCE non autorisé")
+        return ECB_LEGACY_URL if ecb_format=="xml" else ECB_URL
     if source=="SEC" and i in PILOT:return f"https://data.sec.gov/api/xbrl/companyfacts/CIK{PILOT[i]}.json"
     if source=="TWELVE" and i in PILOT:return price_url(i)
     raise DataError("Source/instrument hors périmètre")
@@ -107,7 +109,7 @@ def parse_sec(body,i,captured_at):
 def validate_key(key):
     if not isinstance(key,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{8,128}",key) or key.lower()=="demo":raise DataError("Clé personnelle requise ; pas de clé demo")
     return key
-FAILURE_CODES={"HTTP_REDIRECT_BLOCKED","HTTP_ACCESS_DENIED","HTTP_NOT_FOUND","HTTP_RATE_LIMIT","HTTP_SERVER_ERROR","HTTP_OTHER","TLS_ERROR","DNS_ERROR","TIMEOUT","NETWORK_ERROR","RESPONSE_REJECTED","INVALID_RESPONSE","UNAVAILABLE_OR_INVALID_RESPONSE"}
+FAILURE_CODES={"HTTP_REDIRECT_BLOCKED","HTTP_ACCESS_DENIED","HTTP_NOT_FOUND","HTTP_FORMAT_NOT_ACCEPTED","HTTP_RATE_LIMIT","HTTP_SERVER_ERROR","HTTP_OTHER","TLS_ERROR","DNS_ERROR","TIMEOUT","NETWORK_ERROR","RESPONSE_REJECTED","INVALID_RESPONSE","UNAVAILABLE_OR_INVALID_RESPONSE"}
 class TransportFailure(DataError):
     def __init__(self,code):
         self.code=code if code in FAILURE_CODES else "UNAVAILABLE_OR_INVALID_RESPONSE"
@@ -116,7 +118,7 @@ class TransportFailure(DataError):
 def network_code(exc):
     if isinstance(exc,urllib.error.HTTPError):
         c=exc.code
-        return ("HTTP_REDIRECT_BLOCKED" if 300<=c<400 else "HTTP_ACCESS_DENIED" if c in (401,403) else "HTTP_NOT_FOUND" if c==404 else "HTTP_RATE_LIMIT" if c==429 else "HTTP_SERVER_ERROR" if 500<=c<600 else "HTTP_OTHER")
+        return ("HTTP_REDIRECT_BLOCKED" if 300<=c<400 else "HTTP_ACCESS_DENIED" if c in (401,403) else "HTTP_NOT_FOUND" if c==404 else "HTTP_FORMAT_NOT_ACCEPTED" if c in (406,415) else "HTTP_RATE_LIMIT" if c==429 else "HTTP_SERVER_ERROR" if 500<=c<600 else "HTTP_OTHER")
     reason=exc.reason if isinstance(exc,urllib.error.URLError) else exc
     if isinstance(reason,ssl.SSLError):return "TLS_ERROR"
     if isinstance(reason,socket.gaierror):return "DNS_ERROR"
@@ -125,13 +127,15 @@ def network_code(exc):
 
 class Transport:
     """Fixed HTTPS endpoints only, explicit opt-in, no redirects and no retries."""
-    def __init__(self,*,key=None,rights=False,sec_contact=None):
+    def __init__(self,*,key=None,rights=False,sec_contact=None,ecb_format="csv"):
+        if ecb_format not in ("csv","xml"):raise DataError("Format BCE non autorisé")
+        self.ecb_format=ecb_format
         self.key=validate_key(key) if key else None
         if self.key and rights is not True:raise DataError("Droits d'usage local et non-display à confirmer")
         self.sec=SECTransport(sec_contact) if sec_contact else None
         self.http=urllib.request.build_opener(NoRedirect())
     def fetch(self,source,i):
-        url=target(source,i)
+        url=target(source,i,ecb_format=self.ecb_format)
         if source=="SEC":
             if self.sec is None:raise DataError("Contact SEC absent")
             return self.sec(url)
@@ -140,7 +144,7 @@ class Transport:
             if not self.key:raise DataError("Clé locale absente")
             headers["Authorization"]="apikey "+self.key
             headers["Accept"]="application/json"
-        else:headers["Accept"]="text/csv"
+        else:headers["Accept"]="application/xml" if self.ecb_format=="xml" else "application/vnd.ecb.data+csv;version=1.0.0"
         try:
             with self.http.open(urllib.request.Request(url,headers=headers),timeout=15) as r:
                 body=r.read(MAX_BYTES+1)
@@ -189,7 +193,7 @@ class ProspectiveStore:
         return True
     def capture(self,source,i,transport,*,clock=now):
         # Reserve a daily attempt BEFORE the request. Crash/timeout consumes it; no hidden retry.
-        url=target(source,i);started=iso_time(clock());d=started[:10];rid=digest([source,i,d,started,url])
+        url=target(source,i,ecb_format=getattr(transport,"ecb_format","csv"));started=iso_time(clock());d=started[:10];rid=digest([source,i,d,started,url])
         with self.connect() as c:
             c.execute("BEGIN IMMEDIATE");self.verify(c)
             prior=c.execute("SELECT a.id,c.status FROM attempts a LEFT JOIN captures c ON a.id=c.attempt_id WHERE source=? AND instrument=? AND utc_day=?",(source,i,d)).fetchone()
@@ -199,7 +203,7 @@ class ProspectiveStore:
         try:
             body=transport.fetch(source,i);finished=iso_time(clock())
             if not isinstance(body,bytes) or len(body)>MAX_BYTES or finished<started:raise DataError("Corps/horodatage invalide")
-            detail=parse_ecb_portal(body,finished) if source=="ECB" else parse_sec(body,i,finished) if source=="SEC" else parse_prices(body,i,finished)
+            detail=(parse_ecb(body,finished) if url==ECB_LEGACY_URL else parse_ecb_portal(body,finished)) if source=="ECB" else parse_sec(body,i,finished) if source=="SEC" else parse_prices(body,i,finished)
             raw=body;status="SUCCESS"
         except (DataError,KeyError,TypeError,ValueError,OSError) as exc:
             finished=iso_time(clock())
@@ -225,7 +229,7 @@ class ProspectiveStore:
         public_known=iso_time(seed["captured_at"])<=stamp
         with self.connect() as c:
             c.execute("BEGIN");self.verify(c)
-            rows=[dict(r) for r in c.execute("SELECT a.id,a.source,a.instrument,a.utc_day,a.started_at,c.finished_at,c.status,c.detail,c.body FROM attempts a LEFT JOIN captures c ON a.id=c.attempt_id WHERE a.started_at<=? ORDER BY a.started_at DESC",(stamp,))]
+            rows=[dict(r) for r in c.execute("SELECT a.id,a.source,a.instrument,a.utc_day,a.started_at,a.url,c.finished_at,c.status,c.detail,c.body FROM attempts a LEFT JOIN captures c ON a.id=c.attempt_id WHERE a.started_at<=? ORDER BY a.started_at DESC",(stamp,))]
             for r in rows:
                 if not r["finished_at"] or r["finished_at"]>stamp:r.update({"status":"INTERRUPTED_OR_PENDING","finished_at":None,"detail":None})
                 else:r["detail"]=strict_json(r["detail"])
@@ -264,6 +268,7 @@ class ProspectiveStore:
         safe_attempts=[{"id":r["id"],"source":r["source"],"instrument":r["instrument"],"utc_day":r["utc_day"],"status":r["status"],"failure_reason":r["detail"].get("reason") if r["status"]=="FAILED" and r["detail"].get("reason") in FAILURE_CODES else None} for r in rows]
         return {"version":VERSION,"as_of":stamp,"mode":"PROSPECTIVE_OBSERVATION_ONLY","public_extract":seed if public_known else None,
             "fx_api_status":latest_fx["status"] if latest_fx else "NOT_REQUESTED",
+            "fx_endpoint":"XML" if latest_fx and latest_fx["url"]==ECB_LEGACY_URL else "SDMX_CSV" if latest_fx else None,
             "fx_failure_reason":latest_fx["detail"].get("reason") if latest_fx and latest_fx["status"]=="FAILED" and latest_fx["detail"].get("reason") in FAILURE_CODES else None,
             "fx_api_reference":latest_fx["detail"] if latest_fx and latest_fx["status"]=="SUCCESS" else None,
             "assets":assets,"attempts":safe_attempts,"assessments_recorded":count,

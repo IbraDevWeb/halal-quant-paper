@@ -8,6 +8,7 @@ def ask_yes(s):return input(s+" [oui/N] : ").strip().lower()=="oui"
 def options():
     print("\nLes collectes ne déclenchent aucune transaction. Les données restent sur ce poste.")
     sec=None;key=None;rights=False
+    ecb_format="xml" if ask_yes("BCE : utiliser le flux XML officiel plutôt que SDMX CSV pour cette collecte ?") else "csv"
     if ask_yes("Activer la collecte SEC (gratuite, avec contact exigé par la SEC) ?"):
         sec=input("User-Agent SEC (nom ou projet + adresse e-mail de contact) : ").strip()
     if ask_yes("Activer Twelve Data Basic (abonnement 0 $, droits à confirmer) ?"):
@@ -19,10 +20,11 @@ def options():
                 except getpass.GetPassWarning:raise DataError("Saisie masquée indisponible") from None
             rights=True
         else:print("Collecte des prix désactivée.")
-    return Transport(key=key,sec_contact=sec,rights=rights),bool(sec),bool(key)
+    return Transport(key=key,sec_contact=sec,rights=rights,ecb_format=ecb_format),bool(sec),bool(key)
 def public_summary(store):
     a=store.audit();print("Mode : observation uniquement ; paper trading BLOQUÉ.")
     print("Source BCE : ",a["fx_api_status"],"; extraits publiés : ",len(a["public_extract"]["filings"]) if a["public_extract"] else 0)
+    if a.get("fx_endpoint"):print("Format BCE :",a["fx_endpoint"])
     if a["fx_api_status"]=="FAILED":print("Diagnostic BCE :",a.get("fx_failure_reason") or "INCONNU")
     for x in a["assets"]:
         c=x["calendar_check"]
