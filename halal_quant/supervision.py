@@ -8,6 +8,9 @@ from .data import DataError, canonical, digest, strict_json
 from .backtest import protocol, verify_protocol, audit_readiness, synthetic_metrics
 from .portfolio import Costs, D, POLICIES, replay_check
 from .simulation import simulate
+from .etf_catalog import catalog
+from .market_quality import price_quality, fx_quality
+from .research_plan import next_steps
 
 ROOT=Path(__file__).resolve().parents[1]
 EX=ROOT/"examples"
@@ -55,6 +58,9 @@ def compact(case,r):
 def reference_bundle(public_only=False):
     """Public views expose no personal research evidence or licensed historical data."""
     prospective=load(EX/"phase7b_readiness.json")
+    for item in prospective["assets"]:
+        item["market_quality"]=price_quality(item,prospective["as_of"])
+    prospective["fx_quality"]=fx_quality(prospective["fx_api_status"],prospective.get("fx_api_reference"),prospective["as_of"])
     neutral={"as_of":prospective["as_of"],"mode":"PUBLIC_INVENTORY_ONLY",
         "qualified_daily_market_rows":0,"historical_conformity_qualified":0,
         "real_backtest_status":"BLOCKED_NOT_QUALIFIED",
@@ -72,7 +78,7 @@ def reference_bundle(public_only=False):
     return {"version":VERSION,"modes":gate(),"profiles":NAMES,
         "policies":{k:{"exposure":str(v.exposure),"stock_cap":str(v.stock_cap),"etf_cap":str(v.etf_cap),"alert":None if v.alert is None else str(v.alert),"horizon_weights":list(v.horizon_weights),"cadence":v.cadence} for k,v in POLICIES.items()},
         "cases":{k:compact(k,load(EX/f"phase5_{k}_results.json")) for k in CASES},
-        "prospective":prospective,"readiness":neutral,"annual":annual,
+        "prospective":prospective,"readiness":neutral,"annual":annual,"etf_catalog":catalog(),"research_plan":next_steps(prospective),
         "protocol":load(EX/"phase6_protocol.json"),"prefix_checks":load(EX/"phase6_synthetic_audit.json")["prefix_checks"]}
 SCHEMA="""
 CREATE TABLE IF NOT EXISTS metadata (k TEXT PRIMARY KEY, v TEXT NOT NULL);

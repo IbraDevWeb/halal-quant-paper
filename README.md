@@ -35,3 +35,11 @@ node tests/check_dashboard.js
 La commande de build produit `docs/index.html` uniquement à partir du bundle public, même si les archives privées sont présentes. `dashboard/supervision.html` généré localement est ignoré par Git. Voir GUIDE_COLLECTE.md pour les droits, quotas et limites.
     
 Aucun workflow périodique boursier n'est activé dans cette version : les données et le filtre de conformité ne sont pas encore qualifiés. L'ancien code reste dans l'historique Git, hors de la branche courante.
+
+## Chantiers complémentaires (22/12/2026)
+
+- [1 — ETF](CHANTIER_1_ETF.md), [2 — BCE](CHANTIER_2_BCE.md), [3 — qualité de marché](CHANTIER_3_QUALITE.md).
+- [4 — laboratoire distant](CHANTIER_4_CLOUD.md), [5 — automatisation synthétique](CHANTIER_5_AUTOMATISATION.md), [6 — tableau de bord](CHANTIER_6_TABLEAU_DE_BORD.md).
+- [Exécutions GitHub Actions du laboratoire](https://github.com/IbraDevWeb/halal-quant-paper/actions/workflows/lab.yml).
+
+Le workflow synthétique est distinct du collecteur ; il ne collecte ni ne traite de données de marché. L'option 7 du collecteur local fournit la checklist de qualification. Le numéro de protocole et le contrat du serveur demeurent V0.7.3.
