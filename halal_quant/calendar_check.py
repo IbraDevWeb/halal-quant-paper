@@ -1,19 +1,23 @@
-"""Published Nasdaq schedule check, NOT evidence of exceptional closures or tradable prices.
-Source: https://www.nasdaq.com/market-activity/stock-market-holiday-schedule
-Consulted 2026-12-22. Only 2026 and 2027, regular session dates.
+"""Published Nasdaq session-date check; NOT proof of complete coverage or tradable prices.
+2026–2027 official schedule: consulted 2026-12-22. 2025 official calendar and
+exceptional national day of mourning: consulted 2026-12-23. Early closes remain sessions.
 """
 from datetime import datetime, date, timedelta
 from .data import day, iso_time
 
-FIRST=date(2026,1,1)
+FIRST=date(2025,1,1)
 LAST=date(2027,12,31)
 HOLIDAYS=frozenset("""
+2025-01-01 2025-01-09 2025-01-20 2025-02-17 2025-04-18 2025-05-26
+2025-06-19 2025-07-04 2025-09-01 2025-11-27 2025-12-25
 2026-01-01 2026-01-19 2026-02-16 2026-04-03 2026-05-25
 2026-06-19 2026-07-03 2026-09-07 2026-11-26 2026-12-25
 2027-01-01 2027-01-18 2027-02-15 2027-03-26 2027-05-31
 2027-06-18 2027-07-05 2027-09-06 2027-11-25 2027-12-24
 """.split())
 SOURCE="https://www.nasdaq.com/market-activity/stock-market-holiday-schedule"
+SOURCE_2025="https://www.nasdaq.com/docs/2025/01/06/2025holidayandtradinghours.pdf"
+SOURCE_MOURNING="https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2025-1"
 def scheduled(d):
     return d.weekday()<5 and d.isoformat() not in HOLIDAYS
 
@@ -23,7 +27,8 @@ def check_calendar(dates, as_of):
     The beginning of the returned historical window is not certified.
     The 06:00 UTC next-day floor is a conservative project rule.
     """
-    base={"source_url":SOURCE,"source_consulted":"2026-12-22","coverage":"2026-2027",
+    base={"source_url":SOURCE,"source_consulted":"2026-12-23","coverage":"2025-2027",
+          "source_urls":[SOURCE,SOURCE_2025,SOURCE_MOURNING],
           "is_qualified":False,"status":"NO_DATA","expected_last":None,
           "missing_count":None,"unexpected_count":None,"missing_dates":[],"unexpected_dates":[]}
     if not dates:return base

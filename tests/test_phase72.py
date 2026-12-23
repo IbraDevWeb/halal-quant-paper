@@ -24,7 +24,24 @@ class Calendar(unittest.TestCase):
         r=check_calendar(["2026-12-18"],"2026-12-22T05:30:00Z")
         self.assertEqual(r["expected_last"],"2026-12-18")
     def test_out_of_coverage(self):
-        self.assertEqual(check_calendar(["2025-12-31"],T)["status"],"OUTSIDE_PUBLISHED_COVERAGE")
+        self.assertEqual(check_calendar(["2024-12-31"],T)["status"],"OUTSIDE_PUBLISHED_COVERAGE")
+    def test_2025_national_day_of_mourning(self):
+        expected=["2025-01-08","2025-01-10"]
+        r=check_calendar(expected,"2025-01-11T07:00:00Z")
+        self.assertEqual(r["status"],"SCHEDULE_MATCH");self.assertFalse(r["is_qualified"])
+        r=check_calendar(expected+["2025-01-09"],"2025-01-11T07:00:00Z")
+        self.assertEqual(r["unexpected_dates"],["2025-01-09"])
+    def test_2025_early_close_counts_as_session(self):
+        for dates,stamp in [(["2025-07-02","2025-07-03","2025-07-07"],"2025-07-08T07:00:00Z"),
+                            (["2025-11-26","2025-11-28","2025-12-01"],"2025-12-02T07:00:00Z"),
+                            (["2025-12-23","2025-12-24","2025-12-26"],"2025-12-27T07:00:00Z")]:
+            r=check_calendar(dates,stamp)
+            self.assertEqual(r["status"],"SCHEDULE_MATCH");self.assertFalse(r["is_qualified"])
+            self.assertEqual(check_calendar([dates[0],dates[2]],stamp)["missing_dates"],[dates[1]])
+    def test_cross_year_coverage(self):
+        r=check_calendar(["2025-12-31","2026-01-02"],"2026-01-03T07:00:00Z")
+        self.assertEqual(r["status"],"SCHEDULE_MATCH");self.assertEqual(r["coverage"],"2025-2027")
+        self.assertEqual(len(r["source_urls"]),3);self.assertFalse(r["is_qualified"])
     def test_stale(self):
         self.assertEqual(check_calendar(["2026-12-18"],NEXT)["missing_count"],2)
     def test_no_data(self):

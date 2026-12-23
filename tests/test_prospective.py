@@ -5,6 +5,7 @@ from datetime import date,timedelta
 from concurrent.futures import ThreadPoolExecutor
 from halal_quant.prospective import (ProspectiveStore,parse_prices,parse_ecb,parse_sec,public_extract,Transport,validate_key,target,PILOT,ROOT,DataError,accepted_target)
 from halal_quant.dashboard_server import LocalServer
+from halal_quant.calendar_check import scheduled
 from halal_quant.supervision import Store
 
 T="2026-12-22T13:30:00Z";NEXT="2026-12-23T09:00:00Z"
@@ -174,10 +175,10 @@ ProspectiveStore(sys.argv[1]).capture('ECB','GLOBAL',Crash(),clock=lambda:'2026-
 
 
 class HistoricalWindow(unittest.TestCase):
-    def body(self,n=270):
-        d=date(2026,12,21);values=[]
+    def body(self,n=270,last=date(2026,12,21)):
+        d=last;values=[]
         while len(values)<n:
-            if d.weekday()<5:values.append(bar(d.isoformat()))
+            if scheduled(d):values.append(bar(d.isoformat()))
             d-=timedelta(days=1)
         return quote(values=values)
 
@@ -202,7 +203,7 @@ class HistoricalWindow(unittest.TestCase):
             price_window=270
             def fetch(self,s,i):
                 self.calls.append((s,i));return body
-        body=self.body()
+        body=self.body(last=date(2026,12,22))
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/"test.sqlite";store=ProspectiveStore(path)
             self.assertEqual(store.capture("TWELVE",i,Fake(),clock=clock())["status"],"SUCCESS")
@@ -214,7 +215,9 @@ class HistoricalWindow(unittest.TestCase):
             a=store.audit(NEXT);x=a["assets"][0]
             self.assertEqual(x["raw_price_rows"],270)
             self.assertTrue(x["market_quality"]["history_length_met"])
-            self.assertEqual(x["calendar_check"]["status"],"OUTSIDE_PUBLISHED_COVERAGE")
+            self.assertEqual(x["calendar_check"]["status"],"SCHEDULE_MATCH")
+            self.assertEqual(x["calendar_check"]["coverage"],"2025-2027")
+            self.assertFalse(x["calendar_check"]["is_qualified"])
             self.assertFalse(x["eligible"]);self.assertEqual(a["qualified_daily_market_rows"],0)
             self.assertEqual(store.audit(T)["assets"][0]["raw_price_rows"],1)
             self.assertNotIn('"close"',json.dumps(a))

@@ -36,7 +36,7 @@ Communiquer seulement l'état affiché (réussi/échoué, nombre de lignes, date
 **Recette :** la logique et les tests automatisés sont vérifiés en laboratoire, mais la connexion directe des API depuis le poste du chef de projet et la recette visuelle complète ne sont pas effectuées.
 
 ### 7. Contrôles supplémentaires V0.7.2
-- Audit hors ligne : comparaison des dates de clôture reçues au calendrier Nasdaq publié pour 2026–2027, sans correction ou interpolation. Un calendrier concordant reste indicatif (fermetures exceptionnelles et événements sur titres non qualifiés).
+- Audit hors ligne : comparaison des dates de clôture reçues au calendrier Nasdaq publié pour 2025–2027 (dont la fermeture exceptionnelle documentée du 9 janvier 2025), sans correction ou interpolation. Un calendrier concordant reste indicatif (fermetures exceptionnelles et événements sur titres non qualifiés).
 - Une ancienne capture BCE en échec ne permet pas de retrouver sa cause. Les nouvelles captures distinguent des catégories sûres d’erreurs réseau/HTTP/TLS/format, sans enregistrer le corps refusé ni les secrets. Le nouvel endpoint n’autorise pas à répéter une tentative du même jour UTC.
 - La revue guidée Zoya (option 5) conserve le statut observé seulement. Ne pas renseigner COMPLIANT si le statut n’a pas été vérifié.
 
