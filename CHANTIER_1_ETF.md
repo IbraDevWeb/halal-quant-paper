@@ -9,3 +9,7 @@ Les trois ISIN du pilote sont associés à une ligne de cotation proposée, depu
 Il s'agit d'identités publiques consultées le 22/12/2026, pas de certificats religieux vérifiés, ni de prix qualifiés. Une ligne en EUR n'élimine pas le risque de change des actifs sous-jacents. Aucun accès aux données de cotation hors Nasdaq n'est présumé inclus avec l'API gratuite actuelle.
 
 Il reste à obtenir le rapport/certificat applicable, vérifier la méthodologie et les pratiques du fonds, la purification, les distributions, le calendrier, les opérations sur titres et les droits des données de marché. Ne pas traiter les trois fonds comme trois expositions indépendantes ; l'univers monde et USA peut se recouper. Le module et ses tests n'autorisent aucune transaction.
+
+## Revue du 23 décembre 2026
+
+Le [dossier de qualification documentaire](DOSSIER_QUALIFICATION_ETF.md) complète cette identification : trois fonds couverts par deux avis signés datés de 2026 pour l'exercice 2025, politiques de réplication et purification documentées. Aucune certification émise par le projet et aucune éligibilité : équivalence AAOIFI, pratiques effectives, purification, droits de données et prix restent à qualifier. L'inventaire et le site public affichent ces preuves documentaires séparément de la porte de marché.

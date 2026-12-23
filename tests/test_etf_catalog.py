@@ -16,3 +16,27 @@ class ETFInventory(unittest.TestCase):
     def test_returns_copy(self):
         catalog()["funds"][0]["ticker"]="BAD"
         self.assertEqual(catalog()["funds"][0]["ticker"],"IUSD")
+
+    def test_signed_opinions_are_only_documentary_evidence(self):
+        result=catalog()
+        self.assertEqual(result["mode"],"PUBLIC_DOCUMENTARY_REVIEW_ONLY")
+        self.assertEqual(result["consulted_on"],"2026-12-23")
+        self.assertTrue(result["dossier"].endswith("DOSSIER_QUALIFICATION_ETF.md"))
+        items=result["funds"]
+        self.assertTrue(all(f["documentary_status"]=="SIGNED_OPINION_LOCATED" for f in items))
+        self.assertEqual(len({f["evidence"]["opinion_id"] for f in items}),2)
+        self.assertEqual([f["evidence"]["opinion_date"] for f in items],
+                         ["2026-01-13","2026-01-13","2026-04-22"])
+        for f in items:
+            e=f["evidence"]
+            self.assertLessEqual(e["period_end"],e["opinion_date"])
+            self.assertLessEqual(e["opinion_date"],result["consulted_on"])
+            self.assertTrue(e["opinion_url"].startswith("https://"))
+            self.assertTrue(e["policy_url"].startswith("https://"))
+            self.assertIn("non vérifiés",e["purification"])
+            self.assertIn(e["aaoifi"],("EQUIVALENCE_NOT_ESTABLISHED","DECLARED_BY_COMMITTEE_SCOPE_TO_VERIFY"))
+            self.assertFalse(f["eligible"])
+            self.assertEqual(f["certificate"],"NOT_VALIDATED")
+        self.assertIn("financement temporaire",items[2]["evidence"]["practice"])
+        items[2]["evidence"]["opinion_date"]="2070-01-01"
+        self.assertEqual(catalog()["funds"][2]["evidence"]["opinion_date"],"2026-04-22")

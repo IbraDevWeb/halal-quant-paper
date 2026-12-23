@@ -43,7 +43,7 @@ assert.match(elements['chart-title'].textContent,/TWR/);
 run("tab('collection')");assert.equal((elements['collection-filings'].innerHTML.match(/<tr>/g)||[]).length,4);assert.equal((elements['collection-assets'].innerHTML.match(/<tr>/g)||[]).length,7);assert.equal(elements['collection-refresh'].disabled,true);
 run("tab('conformity')");assert.equal((elements['asset-table'].innerHTML.match(/<tr>/g)||[]).length,7);
 elements['asset-filter'].value='ETF';run('renderAssets()');assert.equal((elements['asset-table'].innerHTML.match(/<tr>/g)||[]).length,3);
-assert.match(elements['etf-catalog'].innerHTML,/IUSD/);assert.match(elements['etf-catalog'].innerHTML,/HIWS/);assert.match(elements['etf-catalog'].innerHTML,/ISDU/);
+assert.match(elements['etf-catalog'].innerHTML,/IUSD/);assert.match(elements['etf-catalog'].innerHTML,/HIWS/);assert.match(elements['etf-catalog'].innerHTML,/ISDU/);assert.match(elements['etf-catalog'].innerHTML,/2026-01-13/);assert.match(elements['etf-catalog'].innerHTML,/2026-04-22/);assert.match(elements['etf-catalog'].innerHTML,/Avis signé/);assert.match(elements['etf-dossier'].href,/DOSSIER_QUALIFICATION_ETF.md/);
 assert.match(elements['market-quality'].innerHTML,/253/);
 run("tab('history')");assert.match(elements['annual-table'].innerHTML,/Données locales uniquement/);assert.equal(elements['export-annual'].disabled,true);assert.equal(elements['annual-visual'].hidden,true);
 run("tab('journal')");elements['event-type'].value='TRADE';run("renderJournal()");assert.match(elements['event-table'].innerHTML,/Trade fictif/);

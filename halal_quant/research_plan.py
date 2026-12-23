@@ -10,9 +10,11 @@ def next_steps(audit):
     fx=fx_quality(audit["fx_api_status"],audit.get("fx_api_reference"),stamp)
     def task(key,title,status,detail):
         return {"id":key,"title":title,"status":status,"detail":detail}
+    funds=catalog()["funds"]
+    documented=sum(f["documentary_status"]=="SIGNED_OPINION_LOCATED" for f in funds)
     tasks=[
         task("ETF","ETF : pièces du fonds","TO_VALIDATE",
-             f'{len(catalog()["funds"])} identités de cotation documentées ; certificats, purification et données à vérifier.'),
+             f'{documented}/{len(funds)} fonds couverts par un avis signé retrouvé (exercice 2025) ; AAOIFI, purification effective, pratiques et données à qualifier. Aucun ETF autorisé.'),
         task("FX","BCE : taux indicatif","OBSERVED" if fx["status"]=="RECENT_REFERENCE" else "TO_VALIDATE",
              "Référence indicative récente, jamais un taux d'exécution." if fx["status"]=="RECENT_REFERENCE" else "Tester un format officiel lors du prochain cycle local autorisé."),
         task("HISTORY","Historique brut","TO_VALIDATE",
