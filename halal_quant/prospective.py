@@ -110,7 +110,7 @@ def parse_sec(body,i,captured_at):
 def validate_key(key):
     if not isinstance(key,str) or not re.fullmatch(r"[a-zA-Z0-9_-]{8,128}",key) or key.lower()=="demo":raise DataError("Clé personnelle requise ; pas de clé demo")
     return key
-FAILURE_CODES={"HTTP_REDIRECT_BLOCKED","HTTP_ACCESS_DENIED","HTTP_NOT_FOUND","HTTP_FORMAT_NOT_ACCEPTED","HTTP_RATE_LIMIT","HTTP_SERVER_ERROR","HTTP_OTHER","TLS_ERROR","DNS_ERROR","TIMEOUT","NETWORK_ERROR","RESPONSE_REJECTED","INVALID_RESPONSE","UNAVAILABLE_OR_INVALID_RESPONSE"}
+FAILURE_CODES={"HTTP_REDIRECT_BLOCKED","HTTP_ACCESS_DENIED","HTTP_NOT_FOUND","HTTP_FORMAT_NOT_ACCEPTED","HTTP_RATE_LIMIT","HTTP_SERVER_ERROR","HTTP_OTHER","TLS_ERROR","TLS_CERTIFICATE_VERIFY_FAILED","DNS_ERROR","TIMEOUT","NETWORK_ERROR","RESPONSE_REJECTED","INVALID_RESPONSE","UNAVAILABLE_OR_INVALID_RESPONSE"}
 class TransportFailure(DataError):
     def __init__(self,code):
         self.code=code if code in FAILURE_CODES else "UNAVAILABLE_OR_INVALID_RESPONSE"
@@ -121,20 +121,37 @@ def network_code(exc):
         c=exc.code
         return ("HTTP_REDIRECT_BLOCKED" if 300<=c<400 else "HTTP_ACCESS_DENIED" if c in (401,403) else "HTTP_NOT_FOUND" if c==404 else "HTTP_FORMAT_NOT_ACCEPTED" if c in (406,415) else "HTTP_RATE_LIMIT" if c==429 else "HTTP_SERVER_ERROR" if 500<=c<600 else "HTTP_OTHER")
     reason=exc.reason if isinstance(exc,urllib.error.URLError) else exc
+    if isinstance(reason,ssl.SSLCertVerificationError):return "TLS_CERTIFICATE_VERIFY_FAILED"
     if isinstance(reason,ssl.SSLError):return "TLS_ERROR"
     if isinstance(reason,socket.gaierror):return "DNS_ERROR"
     if isinstance(reason,TimeoutError):return "TIMEOUT"
     return "NETWORK_ERROR"
 
+def native_ecb_context():
+    """Optional native certificate-chain validation, isolated to the ECB opener."""
+    try:
+        import truststore
+        context=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        context.verify_mode=ssl.CERT_REQUIRED
+        context.check_hostname=True
+    except (ImportError,OSError,ValueError,RuntimeError) as exc:
+        raise DataError("Validation TLS native indisponible : voir CHANTIER_2_BCE.md") from None
+    if context.verify_mode!=ssl.CERT_REQUIRED or not context.check_hostname:
+        raise DataError("Validation TLS native non sûre")
+    return context
+
 class Transport:
     """Fixed HTTPS endpoints only, explicit opt-in, no redirects and no retries."""
-    def __init__(self,*,key=None,rights=False,sec_contact=None,ecb_format="csv"):
+    def __init__(self,*,key=None,rights=False,sec_contact=None,ecb_format="csv",ecb_native_tls=False):
         if ecb_format not in ("csv","xml"):raise DataError("Format BCE non autorisé")
         self.ecb_format=ecb_format
         self.key=validate_key(key) if key else None
         if self.key and rights is not True:raise DataError("Droits d'usage local et non-display à confirmer")
         self.sec=SECTransport(sec_contact) if sec_contact else None
         self.http=urllib.request.build_opener(NoRedirect())
+        # Never monkey-patch global SSL or change the transport carrying API keys.
+        self.ecb_http=(urllib.request.build_opener(NoRedirect(),urllib.request.HTTPSHandler(context=native_ecb_context()))
+                       if ecb_native_tls else None)
     def fetch(self,source,i):
         url=target(source,i,ecb_format=self.ecb_format)
         if source=="SEC":
@@ -147,7 +164,8 @@ class Transport:
             headers["Accept"]="application/json"
         else:headers["Accept"]="application/xml" if self.ecb_format=="xml" else "application/vnd.ecb.data+csv;version=1.0.0"
         try:
-            with self.http.open(urllib.request.Request(url,headers=headers),timeout=15) as r:
+            opener=self.ecb_http if source=="ECB" and self.ecb_http is not None else self.http
+            with opener.open(urllib.request.Request(url,headers=headers),timeout=15) as r:
                 body=r.read(MAX_BYTES+1)
                 if r.geturl()!=url or len(body)>MAX_BYTES:raise TransportFailure("RESPONSE_REJECTED")
                 if self.key and self.key.encode() in body:raise TransportFailure("RESPONSE_REJECTED")

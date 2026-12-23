@@ -22,9 +22,11 @@ Voir [FEUILLE_DE_ROUTE.md](FEUILLE_DE_ROUTE.md) pour les prochaines étapes. La 
 
 Option 6 : contrôle croisé Akinda + Halal Terminal + Zoya ; le registre de réservations repris du test initial est obligatoire. Pas de nouveau lot avant le 23 décembre 2026 à 01 h à Paris. Les réponses et clés restent éphémères. Aucune surveillance ou transaction de marché dans le site public.
 
+**BCE sous Windows :** si la validation TLS échoue, un [correctif facultatif](CHANTIER_2_BCE.md) utilisant Truststore est disponible. Lancer `Installer_CORRECTIF_BCE.bat` (consentement demandé), puis choisir la validation native Windows lors du prochain cycle autorisé. Aucun autre fournisseur n’est modifié.
+
 ## Développement
 
-Python 3.12+, bibliothèque standard. Le contrôleur local s'attache à 127.0.0.1 uniquement. Le repo public contient les sources, les tests, les scénarios synthétiques et les extraits SEC/BCE déjà relevés manuellement. Les fichiers d'intégration documentaire privée ne sont pas requis pour les scénarios publics ; les tests qui les nécessitent indiquent SKIP.
+Python 3.12+, bibliothèque standard (Truststore facultatif pour la BCE sous Windows). Le contrôleur local s'attache à 127.0.0.1 uniquement. Le repo public contient les sources, les tests, les scénarios synthétiques et les extraits SEC/BCE déjà relevés manuellement. Les fichiers d'intégration documentaire privée ne sont pas requis pour les scénarios publics ; les tests qui les nécessitent indiquent SKIP.
     
 ```sh
 python -m dashboard.build

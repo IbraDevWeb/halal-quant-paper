@@ -1,5 +1,5 @@
 """Interactive, optional data collection on the user's own machine."""
-import argparse,getpass,json,time,warnings
+import argparse,getpass,json,time,warnings,sys,importlib.util
 from pathlib import Path
 from datetime import datetime,timezone,timedelta
 from .prospective import ProspectiveStore,Transport,PILOT,STATUSES,ROOT,DataError
@@ -9,6 +9,12 @@ def options():
     print("\nLes collectes ne déclenchent aucune transaction. Les données restent sur ce poste.")
     sec=None;key=None;rights=False
     ecb_format="xml" if ask_yes("BCE : utiliser le flux XML officiel plutôt que SDMX CSV pour cette collecte ?") else "csv"
+    ecb_native_tls=False
+    if sys.platform=="win32":
+        if importlib.util.find_spec("truststore") is not None:
+            ecb_native_tls=ask_yes("BCE : utiliser la validation native des certificats Windows (Truststore, TLS strict) ?")
+        else:
+            print("En cas d'erreur TLS BCE, utiliser Installer_CORRECTIF_BCE.bat avant un prochain cycle.")
     if ask_yes("Activer la collecte SEC (gratuite, avec contact exigé par la SEC) ?"):
         sec=input("User-Agent SEC (nom ou projet + adresse e-mail de contact) : ").strip()
     if ask_yes("Activer Twelve Data Basic (abonnement 0 $, droits à confirmer) ?"):
@@ -20,7 +26,7 @@ def options():
                 except getpass.GetPassWarning:raise DataError("Saisie masquée indisponible") from None
             rights=True
         else:print("Collecte des prix désactivée.")
-    return Transport(key=key,sec_contact=sec,rights=rights,ecb_format=ecb_format),bool(sec),bool(key)
+    return Transport(key=key,sec_contact=sec,rights=rights,ecb_format=ecb_format,ecb_native_tls=ecb_native_tls),bool(sec),bool(key)
 def public_summary(store):
     a=store.audit();print("Mode : observation uniquement ; paper trading BLOQUÉ.")
     print("Source BCE : ",a["fx_api_status"],"; extraits publiés : ",len(a["public_extract"]["filings"]) if a["public_extract"] else 0)
@@ -98,7 +104,10 @@ def main():
                     print(item["title"],"|",item["status"],"|",item["detail"])
             elif choice in ("2","3"):
                 if not ask_yes("Autoriser les requêtes vers les sources publiques officielles et celles expressément activées ?"):continue
-                t,sec,prices=options()
+                try:t,sec,prices=options()
+                except DataError:
+                    print("Configuration refusée ; vérifier les paramètres et le guide BCE. Aucune requête effectuée.")
+                    continue
                 if choice=="2":cycle_once(store,t,sec,prices)
                 else:watch(store,t,sec,prices)
             else:print("Choix inconnu.")
