@@ -1,8 +1,9 @@
 """All transport responses in this suite are synthetic, in temporary databases."""
 import unittest,json,tempfile,sqlite3,sys,subprocess,threading,http.client
 from pathlib import Path
+from datetime import date,timedelta
 from concurrent.futures import ThreadPoolExecutor
-from halal_quant.prospective import (ProspectiveStore,parse_prices,parse_ecb,parse_sec,public_extract,Transport,validate_key,target,PILOT,ROOT,DataError)
+from halal_quant.prospective import (ProspectiveStore,parse_prices,parse_ecb,parse_sec,public_extract,Transport,validate_key,target,PILOT,ROOT,DataError,accepted_target)
 from halal_quant.dashboard_server import LocalServer
 from halal_quant.supervision import Store
 
@@ -170,3 +171,50 @@ ProspectiveStore(sys.argv[1]).capture('ECB','GLOBAL',Crash(),clock=lambda:'2026-
             try:
                 c=http.client.HTTPConnection("127.0.0.1",srv.server_port,timeout=5);c.request("GET","/api/prospective-status",headers={"Host":srv.authority});r=c.getresponse();b=r.read();self.assertEqual(r.status,200);self.assertNotIn(b'"close"',b);self.assertEqual(json.loads(b)["paper_trading"],"BLOCKED_NOT_QUALIFIED");c.close()
             finally:srv.shutdown();th.join()
+
+
+class HistoricalWindow(unittest.TestCase):
+    def body(self,n=270):
+        d=date(2026,12,21);values=[]
+        while len(values)<n:
+            if d.weekday()<5:values.append(bar(d.isoformat()))
+            d-=timedelta(days=1)
+        return quote(values=values)
+
+    def test_exact_whitelisted_urls(self):
+        i="XNAS:AAPL"
+        short=target("TWELVE",i);long=target("TWELVE",i,price_window=270)
+        self.assertIn("outputsize=100",short);self.assertIn("outputsize=270",long)
+        self.assertTrue(accepted_target("TWELVE",i,short));self.assertTrue(accepted_target("TWELVE",i,long))
+        self.assertFalse(accepted_target("TWELVE",i,long.replace("270","5000")))
+        self.assertFalse(accepted_target("TWELVE",i,long.replace("symbol=AAPL","symbol=MSFT")))
+        with self.assertRaises(DataError):Transport(price_window=5000)
+
+    def test_extended_window_keeps_bound(self):
+        i="XNAS:AAPL"
+        with self.assertRaises(DataError):parse_prices(self.body(),i,T)
+        self.assertEqual(parse_prices(self.body(),i,T,price_window=270)["rows"],270)
+        with self.assertRaises(DataError):parse_prices(self.body(271),i,T,price_window=270)
+
+    def test_existing_database_and_daily_limit_unchanged(self):
+        i="XNAS:AAPL"
+        class Extended(Fake):
+            price_window=270
+            def fetch(self,s,i):
+                self.calls.append((s,i));return body
+        body=self.body()
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/"test.sqlite";store=ProspectiveStore(path)
+            self.assertEqual(store.capture("TWELVE",i,Fake(),clock=clock())["status"],"SUCCESS")
+            t=Extended()
+            self.assertEqual(store.capture("TWELVE",i,t,clock=clock())["status"],"ALREADY_ATTEMPTED")
+            self.assertEqual(t.calls,[])
+            self.assertEqual(store.capture("TWELVE",i,t,clock=clock(NEXT))["status"],"SUCCESS")
+            store=ProspectiveStore(path)
+            a=store.audit(NEXT);x=a["assets"][0]
+            self.assertEqual(x["raw_price_rows"],270)
+            self.assertTrue(x["market_quality"]["history_length_met"])
+            self.assertEqual(x["calendar_check"]["status"],"OUTSIDE_PUBLISHED_COVERAGE")
+            self.assertFalse(x["eligible"]);self.assertEqual(a["qualified_daily_market_rows"],0)
+            self.assertEqual(store.audit(T)["assets"][0]["raw_price_rows"],1)
+            self.assertNotIn('"close"',json.dumps(a))

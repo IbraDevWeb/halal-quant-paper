@@ -103,4 +103,32 @@ class Transport(unittest.TestCase):
     b=StringIO()
     with redirect_stdout(b):show_summary({"AKINDA":{"AAPL":parse_akinda(ak(),"AAPL")}},{"AKINDA":dict.fromkeys(TICKERS,"FORMAT_RECONNU")})
     self.assertNotIn("CONFORME_DECLARE",b.getvalue());self.assertNotIn("HALAL_STATUS",b.getvalue())
+
+
+class AkindaDateShape(unittest.TestCase):
+ def test_format_diagnostics_without_assumed_time_zone_or_date(self):
+    examples=[(None,"NULL"),(12345,"NUMERIQUE"),(False,"BOOLEEN"),([],"NON_TEXTUEL"),
+              ("  ","VIDE"),("2026-01-01 ","ESPACES_EXTERIEURS"),
+              ("2026-01-01","DATE_ISO"),("02/01/2026","DATE_NON_ISO"),
+              ("2026-01-01T12:00:00+00:00","HORODATAGE_AVEC_FUSEAU"),
+              ("2026-01-01 12:00:00","HORODATAGE_SANS_FUSEAU"),("secret-text","TEXTE_AUTRE")]
+    self.assertEqual(date_shape({},"x"),"ABSENT")
+    for value,shape in examples:
+        r=parse_akinda(ak(last_scanned=value),"AAPL")
+        self.assertEqual(r.scan_shape,shape);self.assertFalse(r.eligible)
+        if shape in ("DATE_NON_ISO","HORODATAGE_SANS_FUSEAU","TEXTE_AUTRE","NUMERIQUE"):
+            self.assertEqual(r.date,"INVALIDE");self.assertIsNone(r.age_days)
+    r=parse_akinda(ak(last_scanned="2026-01-01 12:00:00",last_updated="2026-01-01"),"AAPL")
+    self.assertEqual(r.scan_shape,"HORODATAGE_SANS_FUSEAU")
+    self.assertEqual(r.update_shape,"DATE_ISO");self.assertEqual(r.date,"INVALIDE")
+
+ def test_summary_never_prints_raw_date(self):
+    from io import StringIO
+    from contextlib import redirect_stdout
+    b=StringIO();r=parse_akinda(ak(last_scanned="PRIVATE_SAMPLE_STRING",last_updated="2026-01-01"),"AAPL")
+    with redirect_stdout(b):show_summary({"AKINDA":{"AAPL":r}},{"AKINDA":dict.fromkeys(TICKERS,"FORMAT_RECONNU")})
+    self.assertIn("TEXTE_AUTRE=1",b.getvalue());self.assertIn("DATE_ISO=1",b.getvalue())
+    self.assertNotIn("PRIVATE_SAMPLE_STRING",b.getvalue());self.assertNotIn("2026-01-01",b.getvalue())
+    self.assertNotIn("CONFORME_DECLARE",b.getvalue())
+
 if __name__=="__main__":unittest.main()

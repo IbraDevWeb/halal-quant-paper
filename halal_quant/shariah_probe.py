@@ -86,6 +86,28 @@ def date_info(value,as_of=None):
 def date_state(value):
     return date_info(value)[0]
 
+DATE_SHAPES=("ABSENT","NULL","BOOLEEN","NUMERIQUE","NON_TEXTUEL","VIDE","ESPACES_EXTERIEURS",
+             "DATE_ISO","DATE_NON_ISO","HORODATAGE_AVEC_FUSEAU","HORODATAGE_SANS_FUSEAU","TEXTE_AUTRE")
+
+def date_shape(d,key):
+    """Fixed format categories only. No raw date, length, or sample leaves memory."""
+    if key not in d:return "ABSENT"
+    value=d[key]
+    if value is None:return "NULL"
+    if isinstance(value,bool):return "BOOLEEN"
+    if isinstance(value,(int,float)):return "NUMERIQUE"
+    if not isinstance(value,str):return "NON_TEXTUEL"
+    if not value.strip():return "VIDE"
+    if value!=value.strip():return "ESPACES_EXTERIEURS"
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}",value):return "DATE_ISO"
+    if re.fullmatch(r"\d{1,2}[-/.]\d{1,2}[-/.]\d{4}|\d{4}[/\.]\d{1,2}[/\.]\d{1,2}",value):return "DATE_NON_ISO"
+    if re.match(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}",value):
+        try:
+            t=datetime.fromisoformat(value.replace("Z","+00:00"))
+            return "HORODATAGE_SANS_FUSEAU" if t.tzinfo is None else "HORODATAGE_AVEC_FUSEAU"
+        except (ValueError,OverflowError):pass
+    return "TEXTE_AUTRE"
+
 @dataclass(frozen=True)
 class Result:
     diagnostic:str
@@ -101,6 +123,8 @@ class Result:
     eligible:bool=False
     age_days:int|None=None
     updated_date:str="ABSENTE"
+    scan_shape:str="ABSENT"
+    update_shape:str="ABSENT"
 
 AK_STATUS={"HALAL":"CONFORME_DECLARE","NOT HALAL":"NON_CONFORME_DECLARE",
            "DOUBTFUL":"DOUTEUX_DECLARE","ERROR_DATA":"DONNEES_INSUFFISANTES",
@@ -116,7 +140,8 @@ def parse_akinda(body,ticker):
     # Prefer last_scanned if present; never confuse receipt time with provider scan date.
     scan,age=date_info(d.get("last_scanned"))
     update=date_state(d.get("last_updated"))
-    return Result("FORMAT_RECONNU",AK_STATUS[v],scan,age_days=age,updated_date=update)
+    return Result("FORMAT_RECONNU",AK_STATUS[v],scan,age_days=age,updated_date=update,
+                  scan_shape=date_shape(d,"last_scanned"),update_shape=date_shape(d,"last_updated"))
 def named_aa(mapping):
     if not isinstance(mapping,dict):return False,None
     if "AAOIFI" in mapping and "aaoifi" in mapping:
@@ -252,6 +277,9 @@ def show_summary(all_results,all_states):
         print("  Dates de screening anciennes (> 7 jours) :",sum(r.age_days is not None and r.age_days>7 for r in rs.values()))
         if p=="AKINDA":
             print("  Dates de mise a jour lisibles (distinctes du screening) :",sum(r.updated_date=="PRESENTE" for r in rs.values()),"/",len(rs))
+            for label,field in (("screening","scan_shape"),("mise a jour","update_shape")):
+                counts={shape:sum(getattr(r,field)==shape for r in rs.values()) for shape in DATE_SHAPES}
+                print("  Formats de date ("+label+") :",", ".join(f"{shape}={n}" for shape,n in counts.items() if n) or "AUCUNE_REPONSE")
         if p=="HALAL_TERMINAL":
             print("  Bloc AAOIFI detaille present :",sum(r.detailed for r in rs.values()),"/",len(rs))
             print("  Champ de purification numerique present :",sum(r.purification_present for r in rs.values()),"/",len(rs))

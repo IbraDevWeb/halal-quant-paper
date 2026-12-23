@@ -19,6 +19,7 @@ IDS=tuple(PILOT)+ETFS
 ECB_LEGACY_URL="https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 ECB_URL="https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A?lastNObservations=1&format=csvdata"
 TWELVE_URL="https://api.twelvedata.com/time_series"
+PRICE_WINDOWS=(100,270)  # 270 raw rows: explicit opt-in; not a qualified trading history.
 SOURCES={"ECB":"PUBLIC_API_RAW_REFERENCE","SEC":"PUBLIC_API_RAW_FACTS","TWELVE":"PRIVATE_API_RAW_PRICES"}
 STATUSES={"COMPLIANT","DOUBTFUL","NON_COMPLIANT","UNKNOWN"}
 SCHEMA="""
@@ -60,21 +61,30 @@ def parse_ecb_portal(body,captured_at):
     if d>iso_time(captured_at)[:10] or not 0<val<100:raise DataError("Observation BCE invalide")
     return {"date":d,"usd_per_eur":rate,"source":"ECB Data Portal","purpose":"REFERENCE_ONLY_NOT_EXECUTION","mode":SOURCES["ECB"]}
 
+def price_window_for_url(i,url):
+    for window in PRICE_WINDOWS:
+        if url==price_url(i,price_window=window):return window
+    raise DataError("URL historique hors périmètre")
+
 def accepted_target(source,i,url):
-    # Old requests keep their original, hashed URL; only two exact ECB URLs allowed.
+    # Old requests keep their original, hashed URL. Both exact historical windows are valid.
+    if source=="TWELVE" and i in PILOT:
+        return any(url==price_url(i,price_window=w) for w in PRICE_WINDOWS)
     return url==target(source,i) or (source=="ECB" and i=="GLOBAL" and url==ECB_LEGACY_URL)
 
-def price_url(i):
+def price_url(i,*,price_window=100):
     if i not in PILOT:raise DataError("Instrument non autorisé")
-    return TWELVE_URL+"?"+urllib.parse.urlencode({"symbol":i.split(":")[1],"interval":"1day","exchange":"NASDAQ","outputsize":"100","adjust":"none"})
-def target(source,i,*,ecb_format="csv"):
+    if type(price_window) is not int or price_window not in PRICE_WINDOWS:raise DataError("Fenêtre historique non autorisée")
+    return TWELVE_URL+"?"+urllib.parse.urlencode({"symbol":i.split(":")[1],"interval":"1day","exchange":"NASDAQ","outputsize":str(price_window),"adjust":"none"})
+def target(source,i,*,ecb_format="csv",price_window=100):
     if source=="ECB" and i=="GLOBAL":
         if ecb_format not in ("csv","xml"):raise DataError("Format BCE non autorisé")
         return ECB_LEGACY_URL if ecb_format=="xml" else ECB_URL
     if source=="SEC" and i in PILOT:return f"https://data.sec.gov/api/xbrl/companyfacts/CIK{PILOT[i]}.json"
-    if source=="TWELVE" and i in PILOT:return price_url(i)
+    if source=="TWELVE" and i in PILOT:return price_url(i,price_window=price_window)
     raise DataError("Source/instrument hors périmètre")
-def parse_prices(body,i,captured_at,*,include_dates=False):
+def parse_prices(body,i,captured_at,*,include_dates=False,price_window=100):
+    if type(price_window) is not int or price_window not in PRICE_WINDOWS:raise DataError("Fenêtre historique non autorisée")
     if i not in PILOT or len(body)>MAX_BYTES:raise DataError("Série hors périmètre")
     x=strict_json(body);stamp=iso_time(captured_at)
     if not isinstance(x,dict) or x.get("status")!="ok":raise DataError("Réponse prix refusée (erreur, quota ou plan)")
@@ -82,7 +92,7 @@ def parse_prices(body,i,captured_at,*,include_dates=False):
     if not isinstance(m,dict) or m.get("symbol")!=i.split(":")[1] or m.get("interval")!="1day" or m.get("currency")!="USD" or m.get("exchange")!="NASDAQ" or m.get("mic_code") not in ("XNAS","XNGS") or m.get("exchange_timezone")!="America/New_York" or m.get("type")!="Common Stock":
         raise DataError("Métadonnées marché/devise/identité discordantes")
     values=x.get("values")
-    if not isinstance(values,list) or not 1<=len(values)<=100:raise DataError("Série quotidienne absente ou trop longue")
+    if not isinstance(values,list) or not 1<=len(values)<=price_window:raise DataError("Série quotidienne absente ou trop longue")
     seen=set();usable=[];today_skipped=0;cutoff_skipped=0
     for b in values:
         if not isinstance(b,dict):raise DataError("Barre invalide")
@@ -142,7 +152,9 @@ def native_ecb_context():
 
 class Transport:
     """Fixed HTTPS endpoints only, explicit opt-in, no redirects and no retries."""
-    def __init__(self,*,key=None,rights=False,sec_contact=None,ecb_format="csv",ecb_native_tls=False):
+    def __init__(self,*,key=None,rights=False,sec_contact=None,ecb_format="csv",ecb_native_tls=False,price_window=100):
+        if type(price_window) is not int or price_window not in PRICE_WINDOWS:raise DataError("Fenêtre historique non autorisée")
+        self.price_window=price_window
         if ecb_format not in ("csv","xml"):raise DataError("Format BCE non autorisé")
         self.ecb_format=ecb_format
         self.key=validate_key(key) if key else None
@@ -153,7 +165,7 @@ class Transport:
         self.ecb_http=(urllib.request.build_opener(NoRedirect(),urllib.request.HTTPSHandler(context=native_ecb_context()))
                        if ecb_native_tls else None)
     def fetch(self,source,i):
-        url=target(source,i,ecb_format=self.ecb_format)
+        url=target(source,i,ecb_format=self.ecb_format,price_window=self.price_window)
         if source=="SEC":
             if self.sec is None:raise DataError("Contact SEC absent")
             return self.sec(url)
@@ -212,7 +224,7 @@ class ProspectiveStore:
         return True
     def capture(self,source,i,transport,*,clock=now):
         # Reserve a daily attempt BEFORE the request. Crash/timeout consumes it; no hidden retry.
-        url=target(source,i,ecb_format=getattr(transport,"ecb_format","csv"));started=iso_time(clock());d=started[:10];rid=digest([source,i,d,started,url])
+        url=target(source,i,ecb_format=getattr(transport,"ecb_format","csv"),price_window=getattr(transport,"price_window",100));started=iso_time(clock());d=started[:10];rid=digest([source,i,d,started,url])
         with self.connect() as c:
             c.execute("BEGIN IMMEDIATE");self.verify(c)
             prior=c.execute("SELECT a.id,c.status FROM attempts a LEFT JOIN captures c ON a.id=c.attempt_id WHERE source=? AND instrument=? AND utc_day=?",(source,i,d)).fetchone()
@@ -222,7 +234,7 @@ class ProspectiveStore:
         try:
             body=transport.fetch(source,i);finished=iso_time(clock())
             if not isinstance(body,bytes) or len(body)>MAX_BYTES or finished<started:raise DataError("Corps/horodatage invalide")
-            detail=(parse_ecb(body,finished) if url==ECB_LEGACY_URL else parse_ecb_portal(body,finished)) if source=="ECB" else parse_sec(body,i,finished) if source=="SEC" else parse_prices(body,i,finished)
+            detail=(parse_ecb(body,finished) if url==ECB_LEGACY_URL else parse_ecb_portal(body,finished)) if source=="ECB" else parse_sec(body,i,finished) if source=="SEC" else parse_prices(body,i,finished,price_window=price_window_for_url(i,url))
             raw=body;status="SUCCESS"
         except (DataError,KeyError,TypeError,ValueError,OSError) as exc:
             finished=iso_time(clock())
@@ -267,7 +279,7 @@ class ProspectiveStore:
                 if not s or s["status"]!="SUCCESS":blockers+=["SEC_API_RAW_MISSING_OR_FAILED"]
                 if not p or p["status"]!="SUCCESS":blockers+=["PRICE_API_RAW_MISSING_OR_FAILED"]
                 else:
-                    _,dates=parse_prices(p["body"],i,p["finished_at"],include_dates=True)
+                    _,dates=parse_prices(p["body"],i,p["finished_at"],include_dates=True,price_window=price_window_for_url(i,p["url"]))
                     cal=check_calendar(dates,stamp)
                     if cal["status"]=="SCHEDULE_MISMATCH":blockers+=["RAW_PRICE_CALENDAR_MISMATCH"]
                     if (datetime.fromisoformat(stamp[:10])-datetime.fromisoformat(p["detail"]["last"])).days>4:blockers+=["RAW_PRICE_STALE"]

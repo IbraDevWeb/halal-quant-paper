@@ -7,7 +7,7 @@ from .prospective import ProspectiveStore,Transport,PILOT,STATUSES,ROOT,DataErro
 def ask_yes(s):return input(s+" [oui/N] : ").strip().lower()=="oui"
 def options():
     print("\nLes collectes ne déclenchent aucune transaction. Les données restent sur ce poste.")
-    sec=None;key=None;rights=False
+    sec=None;key=None;rights=False;price_window=100
     ecb_format="xml" if ask_yes("BCE : utiliser le flux XML officiel plutôt que SDMX CSV pour cette collecte ?") else "csv"
     ecb_native_tls=False
     if sys.platform=="win32":
@@ -20,13 +20,15 @@ def options():
     if ask_yes("Activer Twelve Data Basic (abonnement 0 $, droits à confirmer) ?"):
         print("Vérifiez votre compte : usage personnel/interne, stockage local, échange Nasdaq et analyse automatisée non-display autorisée, aucun add-on payant.")
         if ask_yes("Avez-vous vérifié que ces usages sont autorisés et qu'aucune facturation ne sera engagée ?"):
+            if ask_yes("Demander 270 lignes historiques brutes au lieu de 100 (si votre offre gratuite et vos droits de stockage le permettent) ?"):
+                price_window=270
             with warnings.catch_warnings():
                 warnings.simplefilter("error",getpass.GetPassWarning)
                 try:key=getpass.getpass("Clé API personnelle (non affichée, non enregistrée) : ").strip()
                 except getpass.GetPassWarning:raise DataError("Saisie masquée indisponible") from None
             rights=True
         else:print("Collecte des prix désactivée.")
-    return Transport(key=key,sec_contact=sec,rights=rights,ecb_format=ecb_format,ecb_native_tls=ecb_native_tls),bool(sec),bool(key)
+    return Transport(key=key,sec_contact=sec,rights=rights,ecb_format=ecb_format,ecb_native_tls=ecb_native_tls,price_window=price_window),bool(sec),bool(key)
 def public_summary(store):
     a=store.audit();print("Mode : observation uniquement ; paper trading BLOQUÉ.")
     print("Source BCE : ",a["fx_api_status"],"; extraits publiés : ",len(a["public_extract"]["filings"]) if a["public_extract"] else 0)
