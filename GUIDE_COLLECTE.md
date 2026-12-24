@@ -62,3 +62,6 @@ Le diagnostic détaillé de l'option 12 compte les montants exacts, les arrondis
 
 ### 14. Contre-test ponctuel World Islamic (option 13)
 En cas d'écart de montant dans l'option 12, la cotation USD ISDW à Londres du même ISIN peut être comparée aux annonces déjà documentées. Le programme conserve IUSD Xetra comme ligne suivie. Après confirmation explicite du compte EODHD gratuit, des droits et d'au moins deux appels gratuits restants, rechercher l'identité exacte puis, seulement si elle correspond, les distributions de l'intervalle des deux annonces 2026. Aucun cours historique ni réponse brute archivés ; aucun ordre. Voir [CHANTIER_11_CONTRE_TEST_WORLD.md](CHANTIER_11_CONTRE_TEST_WORLD.md). Ne communiquer que le résumé technique.
+
+### 15. Audit des facteurs d'ajustement ETF (option 14)
+Après les collectes 9 et 11 et les audits 10 et 12, actualiser le dépôt puis choisir **14**. Aucun réseau ni clé : vérifier les variations du rapport clôture ajustée / clôture brute par rapport aux événements archivés et au calendrier publié. Les distributions dont la devise ne correspond pas à celle du cours restent non comparables, sans conversion. Le seuil relatif de 1 point de base est uniquement diagnostique ; aucune valeur ni facteur privé n'est affiché, aucune série n'est reconstruite. Voir [CHANTIER_12_AJUSTEMENTS_ETF.md](CHANTIER_12_AJUSTEMENTS_ETF.md).
