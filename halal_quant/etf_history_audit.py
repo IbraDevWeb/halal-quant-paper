@@ -62,7 +62,7 @@ def utc_day(value):
 def metadata(isin, status):
     return {"isin": isin, "integrity": status, "calendar": "NON_ETABLI",
             "freshness": "NON_ETABLIE", "row_threshold": "NON_ETABLI", "received": None,
-            "expected": None, "missing": None, "unexpected": None, "qualified": False}
+            "expected": None, "missing": None, "unexpected": None, "snapshot_day": None, "qualified": False}
 
 
 def audit_snapshot(row, isin, as_of):
@@ -91,7 +91,7 @@ def audit_snapshot(row, isin, as_of):
         if not count:
             return result
         actual = {r["date"] for r in strict_json(raw)}
-        result.update(integrity="COHERENT", received=count,
+        result.update(integrity="COHERENT", received=count, snapshot_day=batch_day.isoformat(),
                       row_threshold="ATTEINT" if count >= WARMUP else "INSUFFISANT")
         expected = expected_dates(venue, start, end)
         if expected is None:

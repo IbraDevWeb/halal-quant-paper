@@ -51,3 +51,6 @@ Après 3/3 correspondances exactes à l'option 8, mettre à jour le dépôt (con
 
 ### 11. Audit hors ligne des historiques ETF (option 10)
 Après l'option 9, relancer le collecteur et choisir **10** sans clé ni réseau. L'audit vérifie les derniers snapshots ETF locaux et compare les dates avec les calendriers publiés 2025–2026. Les compteurs de séances attendues, manquantes et inattendues aident à diagnostiquer les écarts ; ils ne constituent pas une qualification du marché. Aucun prix, aucun signal ni ordre. Voir [CHANTIER_8_CALENDRIERS_ETF.md](CHANTIER_8_CALENDRIERS_ETF.md). Ne partager que le résumé technique.
+
+### 12. Événements ETF (option 11)
+Après l'audit **10** concordant pour trois historiques acquis le jour UTC courant, choisir **11** avec le même compte EODHD gratuit et au moins six appels gratuits restants. Vérifier les droits de stockage local; la saisie de clé reste masquée. Si le jour UTC a changé, il faut actualiser les historiques et refaire l'audit en respectant les quotas. Six réponses au maximum, archivées dans `runtime/etf_events_private.sqlite`. Un retour vide reste à vérifier; aucune comptabilisation, qualification ou autorisation de marché. Ne communiquer que le résumé technique sans valeurs. Voir [CHANTIER_9_EVENEMENTS_ETF.md](CHANTIER_9_EVENEMENTS_ETF.md).
