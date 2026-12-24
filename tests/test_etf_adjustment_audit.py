@@ -4,11 +4,12 @@ import tempfile
 import unittest
 from contextlib import closing, redirect_stdout
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from halal_quant.etf_adjustment_audit import audit_adjustments, compare_factors, interactive
+from halal_quant.etf_adjustment_audit import audit_adjustments, compare_factors, interactive, world_fx_hypothesis
 from halal_quant.etf_history import DB as HISTORY_DB, TARGETS, archive as archive_history, window
 from halal_quant.etf_history_audit import expected_dates
 from halal_quant.etf_events import DB as EVENT_DB, KINDS, archive
@@ -60,6 +61,57 @@ class FactorAudit(unittest.TestCase):
         self.assertEqual((r["first_session_event"],r["transitions"],r["quiet"]),(1,1,1))
 
 
+class WorldFXAudit(unittest.TestCase):
+    PRE, EX = "2026-05-20", "2026-05-21"
+
+    def test_numeric_amount_as_eur_hypothesis(self):
+        # Fabricated prices and response, public May reference only.
+        bars=[bar(self.PRE,20,Decimal("19.7264")),bar(self.EX,20,20)]
+        event=dividend(date=self.EX,currency="USD",unadjustedValue=Decimal("0.2736"))
+        r=world_fx_hypothesis(bars,[event],[])
+        self.assertEqual((r["tested"],r["amount_round_match"],r["factor_official_fx_match"],
+                          r["factor_as_eur_match"],r["factor_as_usd_match"]),(1,1,1,1,0))
+        self.assertNotIn("0.2736",str(r))
+        self.assertNotIn(self.EX,str(r))
+
+    def test_amount_as_tagged_usd(self):
+        bars=[bar(self.PRE,20,Decimal("19.7264")),bar(self.EX,20,20)]
+        e=dividend(date=self.EX,currency="USD",unadjustedValue=Decimal("0.3174"))
+        r=world_fx_hypothesis(bars,[e],[])
+        self.assertEqual((r["amount_round_match"],r["factor_as_eur_match"],
+                          r["factor_as_usd_match"],r["factor_official_fx_match"]),(0,0,1,1))
+
+    def test_both_interpretations_can_fit_at_threshold(self):
+        bars=[bar(self.PRE,300,Decimal("299.745")),bar(self.EX,300,300)]
+        e=dividend(date=self.EX,currency="USD",unadjustedValue=Decimal("0.2736"))
+        r=world_fx_hypothesis(bars,[e],[])
+        self.assertEqual(r["factor_both_vendor_hypotheses"],1)
+
+    def test_no_substitution_missing_ambiguous_or_different_currency(self):
+        e=dividend(date=self.EX,currency="USD",unadjustedValue=Decimal("0.2736"))
+        bars=[bar(self.PRE,20,19),bar(self.EX,20,20)]
+        for bs,ds,ss in ((bars,[],[]),(bars,[e,e],[]),
+                         (bars,[e],[split(date=self.EX)]),
+                         (bars,[dict(e,currency="EUR")],[]),
+                         ([bar("2026-05-19"),bar(self.EX)],[e],[]),
+                         ([bar(self.EX)],[e],[])):
+            r=world_fx_hypothesis(bs,ds,ss)
+            self.assertEqual((r["references"],r["tested"],r["not_comparable"]),(1,0,1))
+
+    def test_small_adjustments_not_decisive(self):
+        bars=[bar(self.PRE,5000,5000),bar(self.EX,5000,5000)]
+        e=dividend(date=self.EX,currency="USD",unadjustedValue=Decimal("0.2736"))
+        r=world_fx_hypothesis(bars,[e],[])
+        self.assertEqual((r["tested"],r["factor_weak_or_invalid"],r["factor_as_eur_match"]),(1,1,0))
+
+    def test_november_reference(self):
+        bars=[bar("2026-11-18",20,Decimal("19.7118")),bar("2026-11-19",20,20)]
+        e=dividend(date="2026-11-19",currency="USD",unadjustedValue=Decimal("0.2882"))
+        r=world_fx_hypothesis(bars,[e],[])
+        self.assertEqual((r["tested"],r["amount_round_match"],r["factor_official_fx_match"],
+                          r["factor_as_eur_match"],r["factor_as_usd_match"]),(1,1,1,1,0))
+
+
 class ArchiveAudit(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory()
@@ -95,6 +147,10 @@ class ArchiveAudit(unittest.TestCase):
         self.assertEqual(before,(self.hp.read_bytes(),self.ep.read_bytes()))
         self.assertTrue(all(x["status"]=="DIAGNOSTIC_EFFECTUE" and not x["qualified"] for x in r.values()))
         self.assertEqual(r[I]["counts"]["div_currency"],1)
+        self.assertEqual(r[I]["world_fx"]["references"],2)
+        self.assertEqual(r[I]["world_fx"]["tested"],0)
+        self.assertIn("HYPOTHÈSE DE CHANGE",out.getvalue())
+        self.assertNotIn("world_fx",r[J])
         self.assertEqual(r[J]["counts"]["div_match"],1)
         self.assertEqual(r[K]["counts"]["unexplained"],0)
         self.assertEqual(r[K]["counts"]["quiet"],254)

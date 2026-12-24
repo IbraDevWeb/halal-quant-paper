@@ -7,7 +7,7 @@ screening threshold; no substitution, conversion or reconstruction of prices.
 from collections import defaultdict
 from contextlib import closing
 from datetime import datetime, timezone, timedelta
-from decimal import Decimal, DecimalException, localcontext
+from decimal import Decimal, DecimalException, ROUND_HALF_UP, localcontext
 import json
 from pathlib import Path
 import sqlite3
@@ -16,10 +16,19 @@ from .data import DataError
 from .etf_history import DB as HISTORY_DB, TARGETS, MAX_BYTES
 from .etf_events import DB as EVENT_DB, KINDS
 from .etf_history_audit import audit_snapshot
-from .etf_event_audit import inspect
+from .etf_event_audit import DECLARATIONS, inspect
 
 # A project screening threshold, not an asserted vendor error bound.
 TOL = Decimal("0.0001")  # 1 basis point in the relative factor comparison
+
+# Public daily reference rates in USD per EUR, not execution rates.
+# The two alternative dates are pre-specified, not fitted to private results.
+# Sources: CHANTIER_13_HYPOTHESE_FX_WORLD.md.
+WORLD = "IE00B27YCN58"
+WORLD_FX = {
+    "2026-05-21": ("2026-05-20", Decimal("1.1600"), Decimal("1.1599")),
+    "2026-11-19": ("2026-11-18", Decimal("1.0968"), Decimal("1.0992")),
+}
 
 
 def counts():
@@ -87,6 +96,84 @@ def compare_factors(bars, dividends, splits, currency):
     return result
 
 
+
+def _fx_factor_result(observed, close, candidates):
+    """Match at least one pre-specified hypothesis, without certifying a rate."""
+    results = set()
+    for cash in candidates:
+        if not 0 < cash < close:
+            continue
+        target = 1 - cash/close
+        if abs(observed/target-1)>TOL:
+            results.add("mismatch")
+        elif target*(1+TOL)>=1-TOL:
+            results.add("weak")
+        else:
+            results.add("match")
+    if "match" in results:
+        return "match"
+    if "weak" in results:
+        return "weak"
+    return "mismatch" if results else "invalid"
+
+
+def world_fx_hypothesis(bars, dividends, splits):
+    """Sensitivity check on two public World declarations, after archive checks.
+
+    No dates, prices, monetary amounts, factors or inferred FX returned.
+    USD-tagged raw amount is tested *as if* already EUR, and also as tagged.
+    Neither interpretation is adopted; no accounting or archive mutation.
+    """
+    result = dict.fromkeys((
+        "references", "tested", "not_comparable", "amount_round_match",
+        "factor_official_fx_match", "factor_as_eur_match", "factor_as_usd_match",
+        "factor_weak_or_invalid", "factor_both_vendor_hypotheses",
+    ), 0)
+    if not bars:
+        return result
+    by_date = {row["date"]: n for n,row in enumerate(bars)}
+    with localcontext() as ctx:
+        ctx.prec = 40
+        for ex,currency,rate,*_ in DECLARATIONS[WORLD]:
+            if not bars[0]["date"] <= ex <= bars[-1]["date"]:
+                continue
+            result["references"] += 1
+            n = by_date.get(ex, 0)
+            refs = WORLD_FX.get(ex)
+            events = [row for row in dividends if row["date"]==ex]
+            if (not n or refs is None or bars[n-1]["date"]!=refs[0] or
+                len(events)!=1 or any(row["date"]==ex for row in splits) or
+                currency!="USD" or events[0]["currency"]!="USD"):
+                result["not_comparable"] += 1
+                continue
+            prev,cur=bars[n-1],bars[n]
+            close=decimal(prev["close"])
+            observed=(decimal(prev["adjusted_close"])/close)/(decimal(cur["adjusted_close"])/decimal(cur["close"]))
+            nominal=decimal(events[0]["unadjustedValue"])
+            if not nominal>0:
+                result["not_comparable"] += 1
+                continue
+            rates=refs[1:]
+            official_eur=[decimal(rate)/fx for fx in rates]
+            # Exact equality at any specified rounding precision; no broad
+            # price or money tolerance and no search for a fitting date.
+            round_match=any(nominal==cash.quantize(Decimal(step),rounding=ROUND_HALF_UP)
+                            for cash in official_eur for step in ("0.01","0.001","0.0001"))
+            # Three independent checks, not a vote: both vendor hypotheses can
+            # fit the same observed factor within the diagnostic threshold.
+            official=_fx_factor_result(observed,close,official_eur)
+            as_eur=_fx_factor_result(observed,close,[nominal])
+            as_usd=_fx_factor_result(observed,close,[nominal/fx for fx in rates])
+            result["tested"] += 1
+            result["amount_round_match"] += int(round_match)
+            result["factor_official_fx_match"] += int(official=="match")
+            result["factor_as_eur_match"] += int(as_eur=="match")
+            result["factor_as_usd_match"] += int(as_usd=="match")
+            result["factor_weak_or_invalid"] += int(any(v in ("weak","invalid") for v in (official,as_eur,as_usd)))
+            result["factor_both_vendor_hypotheses"] += int(as_eur==as_usd=="match")
+    return result
+
+
 def base(isin, status):
     return {"isin":isin,"status":status,"qualified":False}
 
@@ -121,11 +208,14 @@ def _audit_one(hc, ec, isin, as_of):
             return base(isin,"EVENEMENTS_NON_RAPPROCHABLES")
         records[kind]=json.loads(row["body"],parse_float=Decimal)
     try:
-        stats=compare_factors(json.loads(history["body"],parse_float=Decimal),
-                              records["DIVIDENDS"],records["SPLITS"],TARGETS[isin][2])
+        bars=json.loads(history["body"],parse_float=Decimal)
+        stats=compare_factors(bars,records["DIVIDENDS"],records["SPLITS"],TARGETS[isin][2])
+        result={**base(isin,"DIAGNOSTIC_EFFECTUE"),"counts":stats}
+        if isin==WORLD and TARGETS[isin][2]=="EUR":
+            result["world_fx"]=world_fx_hypothesis(bars,records["DIVIDENDS"],records["SPLITS"])
     except (ValueError,TypeError,KeyError,IndexError,DecimalException,OverflowError,RecursionError):
         return base(isin,"CALCUL_NON_ETABLI")
-    return {**base(isin,"DIAGNOSTIC_EFFECTUE"),"counts":stats}
+    return result
 
 
 def audit_adjustments(history_path,event_path,*,as_of=None):
@@ -172,6 +262,17 @@ def interactive(store):
         print("  Fractionnements : compatibles / écarts :",d["split_match"],"/",d["split_mismatch"],
               "| trop faibles :",d["split_small"],"| événements multiples / première séance :",d["complex_events"],"/",d["first_session_event"])
     print("Diagnostics effectués :",sum(r["status"]=="DIAGNOSTIC_EFFECTUE" for r in reports),"/ 3")
-    print("Aucun prix, facteur, montant ni date fournisseur affiché ; aucune conversion ni reconstruction.")
+    for r in reports:
+        fx=r.get("world_fx")
+        if fx is None:
+            continue
+        print("\nWORLD XETRA — HYPOTHÈSE DE CHANGE (références publiques BCE, hors ligne)")
+        print("  Annonces dans la fenêtre / testées / non comparables :",fx["references"],"/",fx["tested"],"/",fx["not_comparable"])
+        print("  Montants numériques compatibles avec EUR (arrondi testé) :",fx["amount_round_match"],"/",fx["tested"])
+        print("  Facteur compatible avec annonce USD convertie à titre indicatif :",fx["factor_official_fx_match"],"/",fx["tested"])
+        print("  Facteur compatible si montant fournisseur supposé EUR / si USD converti :",fx["factor_as_eur_match"],"/",fx["factor_as_usd_match"])
+        print("  Deux hypothèses fournisseur compatibles / comparaisons faibles ou invalides :",fx["factor_both_vendor_hypotheses"],"/",fx["factor_weak_or_invalid"])
+        print("  Hypothèses arithmétiques sur la veille et le jour du détachement, pas de devise ou taux certifiés.")
+    print("Aucun prix, facteur, montant ni date fournisseur affiché ; aucune conversion comptable ni reconstruction.")
     print("Les variations faibles ou une liste vide ne prouvent pas la couverture des événements.")
     print("Aucun écart documentaire des distributions n'est résolu ; aucune qualification ni autorisation de marché.")
