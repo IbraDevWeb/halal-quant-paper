@@ -209,7 +209,8 @@ class ProspectiveStore:
         try:
             with c:yield c
         finally:c.close()
-    def verify(self,c):
+    @staticmethod
+    def verify(c):
         for r in c.execute("SELECT a.*,c.finished_at,c.status,c.body_sha,c.body,c.detail,c.record_sha FROM attempts a LEFT JOIN captures c ON a.id=c.attempt_id"):
             if not accepted_target(r["source"],r["instrument"],r["url"]) or r["utc_day"]!=iso_time(r["started_at"])[:10] or r["id"]!=digest([r["source"],r["instrument"],r["utc_day"],r["started_at"],r["url"]]):raise DataError("Intégrité tentative invalide")
             if r["status"] is not None:
