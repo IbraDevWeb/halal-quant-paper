@@ -42,3 +42,6 @@ Communiquer seulement l'état affiché (réussi/échoué, nombre de lignes, date
 
 ### 8. Contrôle croisé V0.7.3
 Suivre MISE_A_JOUR_0.7.3.md. L’option 6 nécessite le registre des réservations du test du 22/12/2026, puis confirme les offres gratuites et reçoit les clés dans une saisie locale masquée. Aucune réutilisation des verdicts en historique ou dans les ordres. Comparaison privée éphémère et résumé agrégé technique partageable seulement. Les dates non établies, anciennes et invalides restent séparées du statut. Ne pas utiliser l'ancien test en parallèle.
+
+### 9. Test d'identité ETF (option 8)
+Voir [CHANTIER_7_SOURCES_ETF.md](CHANTIER_7_SOURCES_ETF.md). Le test EODHD est indépendant des collectes et n'utilise que trois recherches d'identité au maximum par jour UTC, après confirmation du plan gratuit et des usages personnels. La clé reste masquée ; seuls des codes techniques sont affichés. Aucun prix historique ni ordre ; aucune réinitialisation de runtime nécessaire.

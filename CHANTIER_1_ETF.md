@@ -13,3 +13,7 @@ Il reste à obtenir le rapport/certificat applicable, vérifier la méthodologie
 ## Revue du 23 décembre 2026
 
 Le [dossier de qualification documentaire](DOSSIER_QUALIFICATION_ETF.md) complète cette identification : trois fonds couverts par deux avis signés datés de 2026 pour l'exercice 2025, politiques de réplication et purification documentées. Aucune certification émise par le projet et aucune éligibilité : équivalence AAOIFI, pratiques effectives, purification, droits de données et prix restent à qualifier. L'inventaire et le site public affichent ces preuves documentaires séparément de la porte de marché.
+
+## Sources de cours, 24 décembre 2026
+
+Voir le [chantier des sources ETF gratuites](CHANTIER_7_SOURCES_ETF.md) : Twelve Data Grow pour les trois places ; EODHD Free Starter candidat à tester par ISIN. Aucune correspondance ni donnée historique confirmée.
