@@ -57,3 +57,5 @@ Après l'audit **10** concordant pour trois historiques acquis le jour UTC coura
 
 ### 13. Rapprochement documentaire des événements ETF (option 12)
 Après l'option 11, conserver `runtime/`, actualiser le dépôt puis choisir **12** : aucune clé, aucun appel réseau. Les dernières archives sont vérifiées en lecture seule et rapprochées des historiques du même jour de capture (pas nécessairement aujourd'hui), de quatre annonces iShares de 2026 et de la politique de capitalisation HSBC. Aucune conversion automatique entre devises, aucune preuve d'absence de fractionnement. Les annonces ne prouvent pas le versement ni la couverture complète. Ne communiquer que les états techniques, jamais les archives. Voir [CHANTIER_10_RAPPROCHEMENT_ETF.md](CHANTIER_10_RAPPROCHEMENT_ETF.md).
+
+Le diagnostic détaillé de l'option 12 compte les montants exacts, les arrondis arithmétiquement compatibles (hypothèse non validée), les autres écarts et les dates manquantes ou divergentes. Aucun arrondi ne neutralise un écart ; aucune nouvelle collecte.

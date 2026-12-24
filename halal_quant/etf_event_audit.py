@@ -5,7 +5,7 @@ exhaustiveness. No vendor rows, dates or amounts are returned or exported.
 """
 from contextlib import closing
 from datetime import datetime, timezone, timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -65,6 +65,53 @@ def compare_dividends(isin, rows, start, end):
     return "ANNONCES_CONCORDANTES_DATES_PARTIELLES" if partial else "ANNONCES_CONCORDANTES"
 
 
+def diagnose_dividends(isin, rows, start, end):
+    """Aggregated technical checks; never reveal individual events or raw values.
+
+    A rounded match is a hypothesis, not a tolerance or a qualification.
+    The adjusted field is checked independently, never used as a substitute.
+    """
+    refs = [r for r in DECLARATIONS.get(isin, ()) if start <= utc_day(r[0]) <= end]
+    counts = dict.fromkeys((
+        "references", "dates_absentes", "dates_ambigues", "devises_differentes",
+        "montants_exacts", "arrondis_compatibles", "autres_ecarts_montants",
+        "ajuste_seul_exact", "champs_dates_exacts", "champs_dates_absents",
+        "champs_dates_differents", "autres_dates_non_referencees",
+    ), 0)
+    counts["references"] = len(refs)
+    expected = {r[0] for r in refs}
+    counts["autres_dates_non_referencees"] = len({r["date"] for r in rows} - expected)
+    for ex, currency, rate, declaration, record, payment in refs:
+        matches = [r for r in rows if r["date"] == ex]
+        if len(matches) != 1:
+            counts["dates_absentes" if not matches else "dates_ambigues"] += 1
+            continue
+        row = matches[0]
+        if row["currency"] != currency:
+            counts["devises_differentes"] += 1
+        else:
+            amount = Decimal(str(row["unadjustedValue"]))
+            official = Decimal(rate)
+            if amount == official:
+                counts["montants_exacts"] += 1
+            else:
+                # Compare exact values with the public reference rounded to
+                # cents or mills, not a broad difference threshold.
+                rounded = {official.quantize(Decimal(step), rounding=ROUND_HALF_UP)
+                           for step in ("0.01", "0.001")}
+                key = "arrondis_compatibles" if amount in rounded else "autres_ecarts_montants"
+                counts[key] += 1
+                if Decimal(str(row["value"])) == official:
+                    counts["ajuste_seul_exact"] += 1
+        for field, official in (("declarationDate", declaration), ("recordDate", record),
+                                ("paymentDate", payment)):
+            value = row.get(field)
+            key = ("champs_dates_absents" if value is None else
+                   "champs_dates_exacts" if value == official else "champs_dates_differents")
+            counts[key] += 1
+    return counts
+
+
 def status(isin, kind, integrity):
     return {"isin": isin, "kind": kind, "archive": integrity, "comparison": "NON_ETABLI",
             "qualified": False}
@@ -101,6 +148,8 @@ def inspect(row, isin, kind, history, as_of):
         result["archive"] = "COHERENT"
         if kind == "DIVIDENDS":
             result["comparison"] = compare_dividends(isin, rows, start, end)
+            if isin in DECLARATIONS:
+                result["diagnostic"] = diagnose_dividends(isin, rows, start, end)
         else:
             result["comparison"] = "EVENEMENTS_A_VERIFIER" if rows else "ABSENCE_NON_PROUVEE"
         return result
@@ -153,6 +202,19 @@ def interactive(store):
     for r in reports:
         label = "distributions" if r["kind"] == "DIVIDENDS" else "fractionnements"
         print(r["isin"], "|", label, "| archive :", r["archive"], "| contrôle :", r["comparison"])
+        d = r.get("diagnostic")
+        if d is not None:
+            print("  Annonces de référence :", d["references"],
+                  "| détachements absents / ambigus :", d["dates_absentes"], "/", d["dates_ambigues"],
+                  "| autres dates :", d["autres_dates_non_referencees"])
+            print("  Montants exacts :", d["montants_exacts"],
+                  "| compatibles avec arrondi (hypothèse) :", d["arrondis_compatibles"],
+                  "| autres écarts :", d["autres_ecarts_montants"],
+                  "| devises différentes :", d["devises_differentes"])
+            print("  Champ ajusté seul exact (sans substitution) :", d["ajuste_seul_exact"],
+                  "| dates complémentaires exactes / absentes / différentes :",
+                  d["champs_dates_exacts"], "/", d["champs_dates_absents"], "/", d["champs_dates_differents"])
     print("Archives cohérentes avec historiques :", sum(r["archive"] == "COHERENT" for r in reports), "/ 6")
+    print("Un arrondi compatible reste une hypothèse non validée ; aucun écart n'est neutralisé.")
     print("Les annonces ne prouvent ni le versement effectif ni l'exhaustivité ; aucune absence certifiée.")
     print("Couverture, ajustements, purification et exécution non qualifiés ; aucun actif autorisé.")

@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from halal_quant.etf_events import DB, TARGETS, KINDS, archive
 from halal_quant.etf_history import DB as HISTORY_DB, window
-from halal_quant.etf_event_audit import audit_events, compare_dividends, DECLARATIONS, ACCUMULATION, interactive
+from halal_quant.etf_event_audit import audit_events, compare_dividends, diagnose_dividends, DECLARATIONS, ACCUMULATION, interactive
 from tests.test_etf_events import NOW, TODAY, raw, seed_history, dividend, split
 
 I = "IE00B27YCN58"
@@ -81,6 +81,53 @@ class ETFEventAudit(unittest.TestCase):
         for rows,expected in cases:
             with self.subTest(expected=expected):
                 self.assertEqual(compare_dividends(I,rows,start,end),expected)
+
+    def test_rounding_is_hypothesis_not_qualification(self):
+        rows = matching_rows(I)
+        rows[0].update(unadjustedValue=0.32, value=0.3174)
+        rows[1].update(unadjustedValue=0.316, paymentDate=None)
+        self.seed({(I,"DIVIDENDS"):rows})
+        r = self.reports()[I,"DIVIDENDS"]
+        self.assertEqual(r["comparison"],"MONTANT_NON_AJUSTE_DIFFERENT")
+        self.assertFalse(r["qualified"])
+        self.assertEqual(r["diagnostic"],{
+            "references":2,"dates_absentes":0,"dates_ambigues":0,
+            "devises_differentes":0,"montants_exacts":0,"arrondis_compatibles":2,
+            "autres_ecarts_montants":0,"ajuste_seul_exact":1,"champs_dates_exacts":5,
+            "champs_dates_absents":1,"champs_dates_differents":0,"autres_dates_non_referencees":0
+        })
+
+    def test_diagnostic_does_not_infer_rounding_from_small_difference(self):
+        rows = matching_rows(I)
+        rows[0].update(unadjustedValue=0.3175, value=0.3174)
+        rows[1].update(currency="EUR",unadjustedValue=0.3161,recordDate=None)
+        d=diagnose_dividends(I,rows,*window(TODAY))
+        self.assertEqual(d["arrondis_compatibles"],0)
+        self.assertEqual(d["autres_ecarts_montants"],1)
+        self.assertEqual(d["ajuste_seul_exact"],1)
+        self.assertEqual(d["devises_differentes"],1)
+        self.assertEqual(d["montants_exacts"],0)
+        self.assertEqual(d["champs_dates_absents"],1)
+
+    def test_detail_independent_missing_duplicate_and_date_mismatch(self):
+        rows = matching_rows(I)
+        d=diagnose_dividends(I,rows[:1]*2+[dividend()],*window(TODAY))
+        self.assertEqual((d["dates_absentes"],d["dates_ambigues"],d["autres_dates_non_referencees"]),(1,1,1))
+        self.assertEqual(d["montants_exacts"],0)
+        rows[1].update(recordDate="2026-11-21",paymentDate=None)
+        d=diagnose_dividends(I,rows,*window(TODAY))
+        self.assertEqual((d["champs_dates_exacts"],d["champs_dates_absents"],d["champs_dates_differents"]),(4,1,1))
+        self.assertEqual(d["montants_exacts"],2)
+
+    def test_diagnostic_not_returned_for_invalid_or_non_reference(self):
+        self.seed()
+        with closing(sqlite3.connect(self.path)) as conn, conn:
+            conn.execute("UPDATE event_snapshots SET body_sha256='wrong' WHERE isin=?",(I,))
+        r=self.reports()
+        self.assertNotIn("diagnostic",r[I,"DIVIDENDS"])
+        self.assertNotIn("diagnostic",r[ACCUMULATION,"DIVIDENDS"])
+        self.assertNotIn("diagnostic",r[J,"SPLITS"])
+        self.assertEqual(r[J,"DIVIDENDS"]["diagnostic"]["montants_exacts"],2)
 
     def test_hsbc_distribution_and_split_require_review(self):
         self.seed({(ACCUMULATION,"DIVIDENDS"):[dividend()],(I,"SPLITS"):[split()]})
