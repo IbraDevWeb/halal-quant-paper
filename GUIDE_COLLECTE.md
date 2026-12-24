@@ -45,3 +45,6 @@ Suivre MISE_A_JOUR_0.7.3.md. L’option 6 nécessite le registre des réservatio
 
 ### 9. Test d'identité ETF (option 8)
 Voir [CHANTIER_7_SOURCES_ETF.md](CHANTIER_7_SOURCES_ETF.md). Le test EODHD est indépendant des collectes et n'utilise que trois recherches d'identité au maximum par jour UTC, après confirmation du plan gratuit et des usages personnels. La clé reste masquée ; seuls des codes techniques sont affichés. Aucun prix historique ni ordre ; aucune réinitialisation de runtime nécessaire.
+
+### 10. Historiques ETF (option 9)
+Après 3/3 correspondances exactes à l'option 8, mettre à jour le dépôt (conserver `runtime/`), relancer le collecteur et choisir **9**. Vérifier le même compte EODHD gratuit, les droits de stockage privé et au moins trois appels restants. Confirmer puis saisir la clé localement. Le résumé indique la réussite technique et le seuil brut de 253 lignes ; aucune qualification de séances et aucun prix d'exécution. Ne pas recommencer l'option 8 inutilement. L'option 9 conserve les snapshots privés dans `runtime/etf_history_private.sqlite`, hors site et hors registre de marché ; ne partager que le résumé technique sans cours, jamais cette base. Ne pas activer de plan payant. Voir [CHANTIER_7_SOURCES_ETF.md](CHANTIER_7_SOURCES_ETF.md).
