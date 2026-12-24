@@ -91,7 +91,7 @@ def main():
             else:public_summary(store)
             return
         while True:
-            print("\n1. Afficher l'état des données (hors ligne)\n2. Collecter une fois (réseau, opt-in)\n3. Collecter chaque jour tant que ce programme reste ouvert\n4. Archiver un statut gratuit Zoya vérifié manuellement\n5. Revue Zoya guidée des quatre actions\n6. Contrôle croisé AAOIFI (Akinda + Halal Terminal + Zoya ; évaluation locale)\n7. Plan de qualification (hors ligne)\n8. Tester les identités ETF avec EODHD (3 recherches, opt-in)\n9. Collecter les historiques ETF EODHD (3 appels, stockage privé, opt-in)\n0. Quitter")
+            print("\n1. Afficher l'état des données (hors ligne)\n2. Collecter une fois (réseau, opt-in)\n3. Collecter chaque jour tant que ce programme reste ouvert\n4. Archiver un statut gratuit Zoya vérifié manuellement\n5. Revue Zoya guidée des quatre actions\n6. Contrôle croisé AAOIFI (Akinda + Halal Terminal + Zoya ; évaluation locale)\n7. Plan de qualification (hors ligne)\n8. Tester les identités ETF avec EODHD (3 recherches, opt-in)\n9. Collecter les historiques ETF EODHD (3 appels, stockage privé, opt-in)\n10. Auditer les historiques ETF (hors ligne, sans clé)\n0. Quitter")
             choice=input("Choix : ").strip()
             if choice=="0":return
             if choice=="1":public_summary(store)
@@ -109,6 +109,9 @@ def main():
                 interactive(store)
             elif choice=="9":
                 from .etf_history import interactive
+                interactive(store)
+            elif choice=="10":
+                from .etf_history_audit import interactive
                 interactive(store)
             elif choice in ("2","3"):
                 if not ask_yes("Autoriser les requêtes vers les sources publiques officielles et celles expressément activées ?"):continue
