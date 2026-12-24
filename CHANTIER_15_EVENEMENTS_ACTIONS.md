@@ -44,3 +44,5 @@ Le [manuel Search API](https://eodhd.com/financial-apis/search-api-for-stocks-et
 - Pas de second lot le même jour UTC, même lorsque seulement la première recherche a été effectuée. Un verrou existant est détecté avant saisie de clé ; la réservation atomique reste la protection réelle. Le [centre d'aide EODHD sur les limites](https://eodhd.com/help/limits) confirme la réinitialisation journalière à minuit GMT (l'affichage du compteur est actualisé au premier appel après cette heure). Confirmer le quota disponible au nouveau jour, tous usages confondus. Aucun contournement du plafond, aucune requête supplémentaire le jour déjà réservé.
 
 Le complément ne qualifie ni l'identité du MIC Nasdaq dans les données de prix, ni les événements ou les actifs, et n'autorise aucun marché. La recette effective de la recherche alternative doit encore être réalisée sur le poste.
+
+La préparation indépendante du rapprochement est documentée dans [CHANTIER_16_REFERENCES_EMETTEURS_ACTIONS.md](CHANTIER_16_REFERENCES_EMETTEURS_ACTIONS.md) : références d'émetteurs avec champs datés et limites. Aucun ajout au code de collecte, aucun rapprochement effectif avec EODHD.
