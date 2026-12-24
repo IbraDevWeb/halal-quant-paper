@@ -21,3 +21,15 @@ Le seuil de 253 séances provient du protocole interne figé, voir [CHANTIER_3_Q
 La stabilité entre deux réponses du même fournisseur n'est pas une validation indépendante, ni une preuve de couverture des distributions, splits, suspensions, ajustements effectifs ou prix négociables. Une différence de OHLCV ne dit pas pourquoi elle existe. Aucune valeur n'est corrigée, ni conservée dans un nouveau fichier, ni sélectionnée pour un ordre.
 
 Le prochain chantier de données devra qualifier séparément les événements sur titres des actions et le traitement du fournisseur ; en parallèle, le World Xetra reste soumis à clarification externe de devise et de change. Les contrôles AAOIFI et purification et les droits d'utilisation restent ouverts. Le paper trading et les transactions réelles restent bloqués.
+
+## Complément — diagnostic de synchronisation des révisions (25/12/2026)
+
+Le [centre d'aide Twelve Data, US stock market data](https://support.twelvedata.com/en/articles/9935903-us-stock-market-data), consulté le 25/12/2026, décrit une publication des données historiques consolidées après minuit ET le jour de négociation suivant. Ce texte ne fixe pas une heure garantie, et ne suffit pas à attribuer une révision observée à la consolidation. La règle interne prudente de 06:00 UTC du collecteur reste inchangée ; elle n'atteste pas que la barre est définitive.
+
+Dans la même option 15, après revalidation des archives, les nouveaux compteurs distinguent :
+
+- Révisions de la dernière séance de la capture ancienne (uniquement si elle est commune aux deux captures) et révisions des séances antérieures. Comptage séparé des cinq champs.
+- Classes descriptives d'amplitude de variation absolue relative à l'ancienne valeur. Pour OHLC, on retient par séance modifiée la plus grande classe parmi les champs de prix effectivement modifiés : au plus 1 point de base, au-delà de 1 jusqu'à 10, au-delà de 10 jusqu'à 100, au-delà de 100. Pour le volume : au plus 0,1 %, au-delà de 0,1 jusqu'à 1 %, au-delà de 1 jusqu'à 10 %, au-delà de 10 %, ou base ancienne nulle (variation relative non calculable). Sens du changement de volume compté séparément. Aucune tolérance d'acceptation ; toute modification reste signalée par le test d'égalité exact.
+- Synchronisation entre instruments seulement si les quatre comparaisons sont établies et ont les mêmes deux jours de réservation UTC. Intersections et unions de séances modifiées calculées en mémoire ; une modification hors plage commune aux quatre limite la comparaison. L'état "une même séance modifiée pour les quatre" n'est émis que si chaque titre a exactement la même et unique séance révisée ; un autre indicateur signale si c'est la dernière de chacune des captures anciennes. Des comptes identiques ne garantissent pas des dates identiques.
+
+Aucune date, valeur, facteur de variation effectif ou réponse fournisseur n'est exporté ou archivé par ce complément. Même si la modification est synchronisée sur une dernière séance, sa cause reste indéterminée sans preuve du fournisseur. Aucune qualification ni réparation des séries. Les opérations sur titres restent à examiner.
