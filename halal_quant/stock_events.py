@@ -1,0 +1,252 @@
+"""Opt-in stock event observations using the free EODHD window.
+Never qualify price histories, fill missing events, or publish supplier data.
+"""
+from contextlib import closing
+from datetime import datetime, timezone
+from decimal import DecimalException
+from hashlib import sha256
+from pathlib import Path
+import re
+import sqlite3
+import urllib.error
+import urllib.parse
+import urllib.request
+
+from .calendar_check import check_calendar
+from .data import DataError, iso_time, strict_json
+from .etf_events import KINDS, READY, CALENDAR_REVIEW, event_dates_for_window
+from .etf_history import MAX_BYTES, QUOTA, FAILED, INVALID, STORAGE_ERROR, window
+from .etf_history_audit import utc_day
+from .etf_probe import MATCH, NO_MATCH, AMBIGUOUS, NOT_ATTEMPTED, ALREADY
+from .market_quality import WARMUP
+from .prospective import PILOT, ProspectiveStore
+from .providers import NoRedirect
+from .shariah_probe import secret, ProbeError
+from .stock_history_audit import _snapshot
+
+DB = "stock_events_private.sqlite"
+# US is EODHD's exchange code, not a proof of the specific Nasdaq MIC.
+ISINS = {
+    "XNAS:AAPL": "US0378331005", "XNAS:AMD": "US0079031078",
+    "XNAS:MSFT": "US5949181045", "XNAS:NVDA": "US67066G1040",
+}
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS batches(utc_day TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS stock_events (
+    utc_day TEXT NOT NULL REFERENCES batches(utc_day), instrument TEXT NOT NULL,
+    isin TEXT NOT NULL, symbol TEXT NOT NULL, kind TEXT NOT NULL,
+    requested_from TEXT NOT NULL, requested_to TEXT NOT NULL,
+    price_record_sha TEXT NOT NULL, captured_at TEXT NOT NULL,
+    body_sha256 TEXT NOT NULL, body BLOB NOT NULL,
+    PRIMARY KEY (utc_day, instrument, kind)
+);
+"""
+
+
+def windows(path, now):
+    """Derive exact intersection with the free year from verified local histories.
+    Older sessions remain outside the scope; no new quote calls or fallback.
+    """
+    stamp = iso_time(now.isoformat())
+    free_start, free_end = window(now.date())
+    path = Path(path)
+    if not path.is_file():
+        raise DataError("Historiques absents")
+    result = {}
+    try:
+        with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True, timeout=5)) as conn:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            if conn.execute("PRAGMA foreign_key_check").fetchone():
+                raise DataError("Intégrité non établie")
+            ProspectiveStore.verify(conn)
+            for i in PILOT:
+                row = conn.execute("""SELECT a.url,a.started_at,c.finished_at,c.status,c.body,c.detail,c.record_sha
+                                      FROM attempts a LEFT JOIN captures c ON a.id=c.attempt_id
+                                      WHERE a.source='TWELVE' AND a.instrument=? AND a.started_at<=?
+                                      ORDER BY a.started_at DESC LIMIT 1""",(i,stamp)).fetchone()
+                if row is None:
+                    raise DataError("Capture absente")
+                _, dates, _ = _snapshot(row,i,stamp)
+                if len(dates)<WARMUP or check_calendar(dates,row["finished_at"])["status"]!="SCHEDULE_MATCH":
+                    raise DataError("Historique non concordant")
+                # Bound from/to even if the historical window has >365 calendar days.
+                covered = {d for d in dates if free_start<=utc_day(d)<=free_end}
+                if not covered:
+                    raise DataError("Période gratuite sans séance commune")
+                result[i] = {"start":utc_day(min(covered)), "end":utc_day(max(covered)),
+                             "covered":covered, "outside":len(dates)-len(covered),
+                             "record_sha":row["record_sha"], "capture_day":row["started_at"][:10]}
+        if len({v["capture_day"] for v in result.values()})!=1:
+            raise DataError("Jours de capture différents")
+        return result
+    except (sqlite3.Error, OSError, DataError, TypeError, KeyError, ValueError,
+            DecimalException, OverflowError, RecursionError):
+        raise DataError("Historiques actions non exploitables pour ce diagnostic") from None
+
+
+def request_url(i, key, *, kind=None, start=None, end=None):
+    if i not in ISINS or not isinstance(key,str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}",key):
+        raise DataError(INVALID)
+    params = {"api_token":key,"fmt":"json"}
+    if kind is None:
+        params.update(type="stock",exchange="US",limit=50)
+        path = "search/"+ISINS[i]
+    else:
+        if kind not in KINDS or start is None or end is None or start>end or (end-start).days>=365:
+            raise DataError(INVALID)
+        params.update({"from":start.isoformat(),"to":end.isoformat()})
+        path = KINDS[kind]+"/"+i.split(":")[1]+".US"
+    return "https://eodhd.com/api/"+path+"?"+urllib.parse.urlencode(params)
+
+
+def parse_identity(body, i):
+    if i not in ISINS or not isinstance(body,bytes) or len(body)>MAX_BYTES:
+        raise DataError(INVALID)
+    try:
+        rows = strict_json(body)
+        if not isinstance(rows,list) or len(rows)>50 or any(not isinstance(r,dict) for r in rows):
+            raise DataError(INVALID)
+        # Match identity fields first; multiple matching candidates remain ambiguous
+        # even if only one of them claims primary listing.
+        matches = [r for r in rows if r.get("ISIN")==ISINS[i]
+                   and r.get("Code")==i.split(":")[1] and r.get("Exchange")=="US"
+                   and r.get("Currency")=="USD" and r.get("Type")=="Common Stock"]
+        if len(matches)>1:
+            return AMBIGUOUS
+        return MATCH if len(matches)==1 and matches[0].get("isPrimary") is True else NO_MATCH
+    except (DataError,ValueError,TypeError,RecursionError):
+        raise DataError(INVALID) from None
+
+
+def fetch(url, key, opener=None):
+    """Only fixed URLs from request_url; private token never in errors or archives."""
+    opener = opener or urllib.request.build_opener(NoRedirect())
+    try:
+        req=urllib.request.Request(url,headers={"Accept":"application/json","Accept-Encoding":"identity",
+                                              "User-Agent":"HalalQuantAI/0.7.3 personal research"})
+        with opener.open(req,timeout=20) as res:
+            if res.status!=200 or res.geturl()!=url:
+                raise DataError(FAILED)
+            if res.headers.get("Content-Encoding","identity").lower() not in ("","identity"):
+                raise DataError(INVALID)
+            raw=res.read(MAX_BYTES+1)
+        if len(raw)>MAX_BYTES or key.encode("ascii") in raw:
+            raise DataError(INVALID)
+        return raw
+    except urllib.error.HTTPError as exc:
+        raise DataError(QUOTA if exc.code==429 else FAILED) from None
+    except DataError:
+        raise
+    except (OSError,ValueError,TypeError,urllib.error.URLError):
+        raise DataError(FAILED) from None
+
+
+def reserve(path,today):
+    with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.executescript(SCHEMA)
+        conn.execute("BEGIN IMMEDIATE")
+        return conn.execute("INSERT OR IGNORE INTO batches VALUES(?)",(today.isoformat(),)).rowcount==1
+
+
+def archive(path,i,kind,today,w,raw,when):
+    with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("INSERT INTO stock_events VALUES(?,?,?,?,?,?,?,?,?,?,?)",(
+            today.isoformat(),i,ISINS[i],i.split(":")[1]+".US",kind,w["start"].isoformat(),
+            w["end"].isoformat(),w["record_sha"],iso_time(when.isoformat()),sha256(raw).hexdigest(),raw,
+        ))
+
+
+def run_batch(path, history_path, key, *, authorized=False, same_account=False,
+              retrieve=fetch, clock=lambda:datetime.now(timezone.utc)):
+    if authorized is not True or same_account is not True:
+        raise DataError("Autorisation et même compte requis")
+    request_url(next(iter(ISINS)),key)
+    now=clock()
+    today=now.date()
+    ws=windows(history_path,now)
+    ids=dict.fromkeys(ISINS,NOT_ATTEMPTED)
+    events={(i,k):NOT_ATTEMPTED for i in ISINS for k in KINDS}
+    outside={i:w["outside"] for i,w in ws.items()}
+    if not reserve(path,today):
+        return dict.fromkeys(ids,ALREADY),dict.fromkeys(events,ALREADY),outside
+
+    def request(url):
+        if clock().date()!=today:
+            raise DataError("JOUR_UTC_CHANGE")
+        raw=retrieve(url,key)
+        if not isinstance(raw,bytes) or len(raw)>MAX_BYTES or key.encode("ascii") in raw:
+            raise DataError(INVALID)
+        if clock().date()!=today:
+            raise DataError("JOUR_UTC_CHANGE")
+        return raw
+
+    def reason(exc):
+        code=exc.args[0] if isinstance(exc,DataError) and exc.args else None
+        return code if code in (FAILED,QUOTA,INVALID,"JOUR_UTC_CHANGE") else FAILED
+
+    # All four identity checks must be exact before any event request.
+    for i in ids:
+        try:
+            ids[i]=parse_identity(request(request_url(i,key)),i)
+        except (DataError,OSError,ValueError,TypeError) as exc:
+            ids[i]=reason(exc)
+            break
+        if ids[i]!=MATCH:
+            break
+    if not all(v==MATCH for v in ids.values()):
+        return ids,events,outside
+
+    for i,k in events:
+        try:
+            w=ws[i]
+            raw=request(request_url(i,key,kind=k,start=w["start"],end=w["end"]))
+            dates=event_dates_for_window(raw,k,w["start"],w["end"])
+            when=clock()
+            if when.date()!=today:
+                raise DataError("JOUR_UTC_CHANGE")
+            archive(path,i,k,today,w,raw,when)
+            events[i,k]=READY if dates<=w["covered"] else CALENDAR_REVIEW
+        except sqlite3.Error:
+            events[i,k]=STORAGE_ERROR
+            break
+        except (DataError,OSError,ValueError,TypeError) as exc:
+            events[i,k]=reason(exc)
+            break
+    return ids,events,outside
+
+
+def interactive(store):
+    try:
+        windows(store.path,datetime.now(timezone.utc))
+    except DataError:
+        print("Quatre historiques actions de 253 séances au moins, concordants à la capture, requis. Voir option 15.")
+        return
+    print("\nEODHD — ÉVÉNEMENTS ACTIONS : OBSERVATION PRIVÉE")
+    print("Maximum 12 appels : 4 identités, puis 4 distributions et 4 fractionnements si toutes correspondent.")
+    print("Fenêtre limitée aux séances archivées dans les 365 derniers jours UTC, hors aujourd'hui.")
+    print("L'historique antérieur reste non couvert. Aucun renouvellement automatique.")
+    print("Même compte EODHD gratuit, usage personnel, archivage local autorisé, au moins 12 appels gratuits disponibles.")
+    print("Réponses privées dans runtime/stock_events_private.sqlite ; ne pas partager la base.")
+    if input("Confirmer ces conditions et autoriser les requêtes HTTPS (aucun paiement) ? [oui/N] : ").strip().lower()!="oui":
+        return
+    try:
+        key=secret("EODHD")
+        try:
+            ids,events,outside=run_batch(store.path.parent/DB,store.path,key,authorized=True,same_account=True)
+        finally:
+            del key
+    except (ProbeError,DataError,sqlite3.Error,OSError,ValueError):
+        print("Collecte interrompue ; vérifier historique et configuration. Aucun détail sensible affiché.")
+        return
+    print("\nEODHD — ACTIONS : RÉSUMÉ TECHNIQUE À PARTAGER")
+    for i in ISINS:
+        print(i,"| identité :",ids[i],"| distributions :",events[i,"DIVIDENDS"],"| fractionnements :",events[i,"SPLITS"])
+        print("  Séances historiques hors fenêtre interrogée :",outside[i])
+    print("Identités correspondantes :",sum(v==MATCH for v in ids.values()),"/ 4")
+    print("Réponses archivées :",sum(v in (READY,CALENDAR_REVIEW) for v in events.values()),"/ 8")
+    print("Une liste vide ne prouve pas l'absence d'événements ; couverture partielle ou non établie.")
+    print("Aucun prix, montant, date fournisseur ou ordre ; aucune qualification ni autorisation de marché.")

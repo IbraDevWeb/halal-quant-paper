@@ -49,10 +49,15 @@ def event_url(isin, kind, key, today):
 
 def event_dates(body, kind, today):
     """Validate shape, dates, numeric representation; [] is valid but not proof of no events."""
-    if kind not in KINDS or not isinstance(body, bytes) or len(body) > MAX_BYTES:
+    start, end = window(today)
+    return event_dates_for_window(body, kind, start, end)
+
+
+def event_dates_for_window(body, kind, start, end):
+    """Same strict event schema, for an explicitly bounded date interval."""
+    if kind not in KINDS or not isinstance(body, bytes) or len(body) > MAX_BYTES or start > end:
         raise DataError(INVALID)
     try:
-        start, end = window(today)
         rows = strict_json(body)
         if not isinstance(rows, list) or len(rows) > 500:
             raise DataError(INVALID)
