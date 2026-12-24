@@ -146,6 +146,7 @@ def inspect(row, isin, kind, history, as_of):
         # event_dates validates strict JSON first; parse numbers exactly for money.
         rows = json.loads(body, parse_float=Decimal)
         result["archive"] = "COHERENT"
+        result["snapshot_day"] = day.isoformat()
         if kind == "DIVIDENDS":
             result["comparison"] = compare_dividends(isin, rows, start, end)
             if isin in DECLARATIONS:
