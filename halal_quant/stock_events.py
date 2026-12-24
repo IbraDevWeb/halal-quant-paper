@@ -86,38 +86,80 @@ def windows(path, now):
         raise DataError("Historiques actions non exploitables pour ce diagnostic") from None
 
 
-def request_url(i, key, *, kind=None, start=None, end=None):
+def request_url(i, key, *, kind=None, start=None, end=None, lookup="ISIN"):
     if i not in ISINS or not isinstance(key,str) or not re.fullmatch(r"[A-Za-z0-9._-]{8,128}",key):
         raise DataError(INVALID)
     params = {"api_token":key,"fmt":"json"}
     if kind is None:
+        if lookup not in ("ISIN","SYMBOLE"):
+            raise DataError(INVALID)
         params.update(type="stock",exchange="US",limit=50)
-        path = "search/"+ISINS[i]
+        path = "search/"+(ISINS[i] if lookup=="ISIN" else i.split(":")[1])
     else:
-        if kind not in KINDS or start is None or end is None or start>end or (end-start).days>=365:
+        if lookup!="ISIN" or kind not in KINDS or start is None or end is None or start>end or (end-start).days>=365:
             raise DataError(INVALID)
         params.update({"from":start.isoformat(),"to":end.isoformat()})
         path = KINDS[kind]+"/"+i.split(":")[1]+".US"
     return "https://eodhd.com/api/"+path+"?"+urllib.parse.urlencode(params)
 
 
-def parse_identity(body, i):
+def identity_diagnostic(body, i):
+    """Return only status, fixed reason codes and permission for a bounded alternate.
+
+    Never report row values, response excerpts, dates, prices or missing-field values.
+    A new query can resolve an incomplete lookup, not overturn an explicit conflict.
+    """
     if i not in ISINS or not isinstance(body,bytes) or len(body)>MAX_BYTES:
         raise DataError(INVALID)
     try:
         rows = strict_json(body)
         if not isinstance(rows,list) or len(rows)>50 or any(not isinstance(r,dict) for r in rows):
             raise DataError(INVALID)
-        # Match identity fields first; multiple matching candidates remain ambiguous
-        # even if only one of them claims primary listing.
-        matches = [r for r in rows if r.get("ISIN")==ISINS[i]
-                   and r.get("Code")==i.split(":")[1] and r.get("Exchange")=="US"
-                   and r.get("Currency")=="USD" and r.get("Type")=="Common Stock"]
-        if len(matches)>1:
-            return AMBIGUOUS
-        return MATCH if len(matches)==1 and matches[0].get("isPrimary") is True else NO_MATCH
+        if not rows:
+            return NO_MATCH,("RECHERCHE_VIDE",),True
+        if len(rows)==50:
+            # Search reached the requested limit: uniqueness is not established.
+            return AMBIGUOUS,("LIMITE_RESULTATS_ATTEINTE",),False
+        ticker = i.split(":")[1]
+        # Even two rows with different ISINs on the same vendor symbol are unsafe.
+        candidates = [r for r in rows if r.get("Code")==ticker and r.get("Exchange")=="US"]
+        if len(candidates)>1:
+            return AMBIGUOUS,("PLUSIEURS_LIGNES_SYMBOLE_US",),False
+        if not candidates:
+            # The same ISIN in US but another ticker is a conflicting identity,
+            # not evidence that the desired symbol is merely missing.
+            if any(r.get("Exchange")=="US" and r.get("ISIN")==ISINS[i]
+                   and r.get("Code") not in (None,"",ticker) for r in rows):
+                return NO_MATCH,("ISIN_US_AVEC_AUTRE_SYMBOLE",),False
+            return NO_MATCH,("COTATION_SYMBOLE_US_NON_RETROUVEE",),True
+        if any(r.get("ISIN")==ISINS[i] and r.get("Exchange")=="US"
+               and r.get("Code") not in (None,"",ticker) for r in rows):
+            return AMBIGUOUS,("ISIN_US_AVEC_AUTRE_SYMBOLE",),False
+        row = candidates[0]
+        expected = {"ISIN":ISINS[i],"Currency":"USD","Type":"Common Stock","isPrimary":True}
+        labels = {"ISIN":"ISIN","Currency":"DEVISE","Type":"TYPE","isPrimary":"PRIMAIRE"}
+        reasons = []
+        contradictory = False
+        for field,want in expected.items():
+            value = row.get(field)
+            label = labels[field]
+            if value is None or value=="":
+                reasons.append(label+"_NON_RENSEIGNE")
+            elif field=="isPrimary" and value is not True:
+                reasons.append("PRIMAIRE_NON_DECLARE" if value is False else "PRIMAIRE_FORMAT_NON_RECONNU")
+                contradictory = True
+            elif field!="isPrimary" and value!=want:
+                reasons.append(label+"_NON_CORRESPONDANT")
+                contradictory = True
+        if reasons:
+            return NO_MATCH,tuple(reasons),not contradictory
+        return MATCH,("CHAMPS_EXACTS_PRIMAIRE_DECLARE",),False
     except (DataError,ValueError,TypeError,RecursionError):
         raise DataError(INVALID) from None
+
+
+def parse_identity(body, i):
+    return identity_diagnostic(body,i)[0]
 
 
 def fetch(url, key, opener=None):
@@ -143,6 +185,15 @@ def fetch(url, key, opener=None):
         raise DataError(FAILED) from None
 
 
+def already_reserved(path,today):
+    """Read-only preflight; reserve() still handles concurrent attempts."""
+    path=Path(path)
+    if not path.is_file():
+        return False
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True,timeout=5)) as conn:
+        return conn.execute("SELECT 1 FROM batches WHERE utc_day=?",(today.isoformat(),)).fetchone() is not None
+
+
 def reserve(path,today):
     with closing(sqlite3.connect(path,timeout=10)) as conn,conn:
         conn.execute("PRAGMA foreign_keys=ON")
@@ -161,7 +212,8 @@ def archive(path,i,kind,today,w,raw,when):
 
 
 def run_batch(path, history_path, key, *, authorized=False, same_account=False,
-              retrieve=fetch, clock=lambda:datetime.now(timezone.utc)):
+              allow_alternate=False, diagnostics=None, retrieve=fetch,
+              clock=lambda:datetime.now(timezone.utc)):
     if authorized is not True or same_account is not True:
         raise DataError("Autorisation et même compte requis")
     request_url(next(iter(ISINS)),key)
@@ -189,11 +241,22 @@ def run_batch(path, history_path, key, *, authorized=False, same_account=False,
         return code if code in (FAILED,QUOTA,INVALID,"JOUR_UTC_CHANGE") else FAILED
 
     # All four identity checks must be exact before any event request.
+    # An explicitly authorized alternate lookup stays within the SAME reserved lot.
     for i in ids:
+        lookup="ISIN"
         try:
-            ids[i]=parse_identity(request(request_url(i,key)),i)
+            ids[i],reasons,may_alternate=identity_diagnostic(request(request_url(i,key)),i)
+            if diagnostics is not None:
+                diagnostics[i]=[(lookup,reasons)]
+            if ids[i]==NO_MATCH and may_alternate and allow_alternate is True:
+                lookup="SYMBOLE"
+                ids[i],reasons,_=identity_diagnostic(request(request_url(i,key,lookup=lookup)),i)
+                if diagnostics is not None:
+                    diagnostics[i].append((lookup,reasons))
         except (DataError,OSError,ValueError,TypeError) as exc:
             ids[i]=reason(exc)
+            if diagnostics is not None:
+                diagnostics.setdefault(i,[]).append((lookup,(ids[i],)))
             break
         if ids[i]!=MATCH:
             break
@@ -225,18 +288,28 @@ def interactive(store):
     except DataError:
         print("Quatre historiques actions de 253 séances au moins, concordants à la capture, requis. Voir option 15.")
         return
+    try:
+        if already_reserved(store.path.parent/DB,datetime.now(timezone.utc).date()):
+            print("Lot actions déjà tenté aujourd'hui UTC. Attendre le prochain jour UTC ; aucune clé ni requête.")
+            return
+    except (sqlite3.Error,OSError,ValueError):
+        print("Registre d'appels non vérifiable ; aucune requête.")
+        return
     print("\nEODHD — ÉVÉNEMENTS ACTIONS : OBSERVATION PRIVÉE")
-    print("Maximum 12 appels : 4 identités, puis 4 distributions et 4 fractionnements si toutes correspondent.")
+    print("Maximum 16 appels : 4 recherches ISIN, 4 contre-tests par symbole si identité incomplète, puis 8 événements.")
+    print("Une contradiction ou une ambiguïté explicite interdit le contre-test ; aucune tolérance sur les champs.")
     print("Fenêtre limitée aux séances archivées dans les 365 derniers jours UTC, hors aujourd'hui.")
     print("L'historique antérieur reste non couvert. Aucun renouvellement automatique.")
-    print("Même compte EODHD gratuit, usage personnel, archivage local autorisé, au moins 12 appels gratuits disponibles.")
+    print("Même compte EODHD gratuit, usage personnel, archivage local autorisé, au moins 16 appels gratuits disponibles.")
     print("Réponses privées dans runtime/stock_events_private.sqlite ; ne pas partager la base.")
     if input("Confirmer ces conditions et autoriser les requêtes HTTPS (aucun paiement) ? [oui/N] : ").strip().lower()!="oui":
         return
     try:
         key=secret("EODHD")
         try:
-            ids,events,outside=run_batch(store.path.parent/DB,store.path,key,authorized=True,same_account=True)
+            diagnostics={}
+            ids,events,outside=run_batch(store.path.parent/DB,store.path,key,authorized=True,same_account=True,
+                                        allow_alternate=True,diagnostics=diagnostics)
         finally:
             del key
     except (ProbeError,DataError,sqlite3.Error,OSError,ValueError):
@@ -245,6 +318,8 @@ def interactive(store):
     print("\nEODHD — ACTIONS : RÉSUMÉ TECHNIQUE À PARTAGER")
     for i in ISINS:
         print(i,"| identité :",ids[i],"| distributions :",events[i,"DIVIDENDS"],"| fractionnements :",events[i,"SPLITS"])
+        for lookup,reasons in diagnostics.get(i,[]):
+            print("  Diagnostic",lookup,":"," / ".join(reasons))
         print("  Séances historiques hors fenêtre interrogée :",outside[i])
     print("Identités correspondantes :",sum(v==MATCH for v in ids.values()),"/ 4")
     print("Réponses archivées :",sum(v in (READY,CALENDAR_REVIEW) for v in events.values()),"/ 8")
