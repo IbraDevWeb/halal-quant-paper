@@ -91,7 +91,7 @@ def main():
             else:public_summary(store)
             return
         while True:
-            print("\n1. Afficher l'état des données (hors ligne)\n2. Collecter une fois (réseau, opt-in)\n3. Collecter chaque jour tant que ce programme reste ouvert\n4. Archiver un statut gratuit Zoya vérifié manuellement\n5. Revue Zoya guidée des quatre actions\n6. Contrôle croisé AAOIFI (Akinda + Halal Terminal + Zoya ; évaluation locale)\n7. Plan de qualification (hors ligne)\n8. Tester les identités ETF avec EODHD (3 recherches, opt-in)\n9. Collecter les historiques ETF EODHD (3 appels, stockage privé, opt-in)\n10. Auditer les historiques ETF (hors ligne, sans clé)\n11. Collecter les événements ETF EODHD (6 appels, stockage privé, opt-in)\n12. Rapprocher les événements ETF (hors ligne, sans clé)\n13. Contre-tester le World à Londres (2 appels max, opt-in)\n14. Auditer les facteurs d’ajustement ETF (hors ligne)\n15. Auditer les historiques actions et leur stabilité (hors ligne)\n16. Collecter les événements actions EODHD (16 appels max, stockage privé, opt-in)\n17. Tester ID Mapping actions EODHD (4 appels max, identifiants seuls, opt-in)\n0. Quitter")
+            print("\n1. Afficher l'état des données (hors ligne)\n2. Collecter une fois (réseau, opt-in)\n3. Collecter chaque jour tant que ce programme reste ouvert\n4. Archiver un statut gratuit Zoya vérifié manuellement\n5. Revue Zoya guidée des quatre actions\n6. Contrôle croisé AAOIFI (Akinda + Halal Terminal + Zoya ; évaluation locale)\n7. Plan de qualification (hors ligne)\n8. Tester les identités ETF avec EODHD (3 recherches, opt-in)\n9. Collecter les historiques ETF EODHD (3 appels, stockage privé, opt-in)\n10. Auditer les historiques ETF (hors ligne, sans clé)\n11. Collecter les événements ETF EODHD (6 appels, stockage privé, opt-in)\n12. Rapprocher les événements ETF (hors ligne, sans clé)\n13. Contre-tester le World à Londres (2 appels max, opt-in)\n14. Auditer les facteurs d’ajustement ETF (hors ligne)\n15. Auditer les historiques actions et leur stabilité (hors ligne)\n16. Collecter les événements actions EODHD (16 appels max, stockage privé, opt-in)\n17. Tester ID Mapping actions EODHD (4 appels max, identifiants seuls, opt-in)\n18. Rapprocher annonces actions et faits SEC (hors ligne, sans clé)\n0. Quitter")
             choice=input("Choix : ").strip()
             if choice=="0":return
             if choice=="1":public_summary(store)
@@ -134,6 +134,9 @@ def main():
             elif choice=="17":
                 from .stock_events import interactive_mapping
                 interactive_mapping(store)
+            elif choice=="18":
+                from .stock_document_audit import interactive
+                interactive(store)
             elif choice in ("2","3"):
                 if not ask_yes("Autoriser les requêtes vers les sources publiques officielles et celles expressément activées ?"):continue
                 try:t,sec,prices=options()

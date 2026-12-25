@@ -69,3 +69,7 @@ Fractionnements : [communiqué du 22/05/2024](https://investor.nvidia.com/news/p
 - Les références ne doivent pas être injectées comme réponse fournisseur ni servir à reconstruire les séances anciennes. Les données privées restent locales. Aucun signal, ordre, calcul de purification ou autorisation de paper trading n'est ajouté par ce chantier documentaire.
 
 Statut : 15 annonces répertoriées (5 chacune pour Apple, Microsoft et NVIDIA), politique AMD et références de fractionnements des quatre émetteurs retrouvées. Aucun rapprochement effectif avec EODHD à ce stade. La date de détachement de plusieurs annonces, la couverture exhaustive et la qualification demeurent ouvertes.
+
+## Suite indépendante du lot EODHD
+
+Le [chantier 17](CHANTIER_17_ANNONCES_ET_FAITS_SEC.md) utilise ce catalogue pour des concordances limitées avec les faits SEC déjà archivés localement et les séances explicitement datées, sans attendre la collecte EODHD. Il ne substitue aucune annonce à une réponse d'événements et ne déduit pas la couverture ou le traitement des prix.
