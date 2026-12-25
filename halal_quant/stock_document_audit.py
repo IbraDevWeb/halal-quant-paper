@@ -53,6 +53,49 @@ ANNOUNCEMENTS = {
 }
 
 
+# Explicit closed fiscal periods from the NVIDIA 10-Q equity statements,
+# separate from event/announcement dates. Both concepts are expressly reported
+# together in the statement rows; no per-event declaration date is inferred.
+# Source links and interpretation: CHANTIER_17_ANNONCES_ET_FAITS_SEC.md.
+STATEMENT_PERIODS = {
+    "XNAS:NVDA": {
+        ("2026-01-26","2026-04-26"): {"DECLARED":"0.01","CASH_PAID":"0.01"},
+        ("2026-04-27","2026-07-26"): {"DECLARED":"0.25","CASH_PAID":"0.25"},
+        ("2026-07-27","2026-10-25"): {"DECLARED":"0.25","CASH_PAID":"0.25"},
+    },
+}
+
+INVALID_REASONS = ("STRUCTURE","FORMULAIRE_MANQUANT","DATE_MANQUANTE",
+                   "DATE_INVALIDE","PERIODE_INVERSEE","ACCESSION_INVALIDE",
+                   "MONTANT_INVALIDE")
+EXCLUSION_REASONS = ("FORMULAIRE_HORS_PERIMETRE","DEPOT_POSTERIEUR_CAPTURE",
+                     "FIN_PERIODE_APRES_DEPOT","FENETRE_HORS_PERIMETRE",
+                     "DUREE_HORS_PERIMETRE")
+
+
+def _reference_amounts(i,kind,start,end):
+    index=0 if kind=="DECLARED" else 2
+    refs=[Decimal(r[4]) for r in ANNOUNCEMENTS[i] if r[index] is not None and start<=r[index]<=end]
+    if not refs:
+        return None
+    with localcontext() as ctx:
+        ctx.prec=80
+        return sum(refs,Decimal(0))
+
+
+def statement_announcements(i):
+    """Public/public comparison only, not a local API fact or payment receipt."""
+    statements=STATEMENT_PERIODS.get(i,{})
+    result={"periods":len(statements),"exact":0,"different":0,"no_reference":0}
+    for (start,end),values in statements.items():
+        total=_reference_amounts(i,"CASH_PAID",start,end)
+        if total is None:
+            result["no_reference"]+=1
+        else:
+            result["exact" if total==Decimal(values["CASH_PAID"]) else "different"]+=1
+    return result
+
+
 def exact_json(raw):
     """Read decimals directly, never via binary float; reject duplicate keys."""
     if type(raw) is not bytes or not 1<=len(raw)<=MAX_BYTES:
@@ -79,57 +122,86 @@ def _amount(v):
     return d
 
 
-def blank_concept(status):
+def blank_concept(status,i=None):
+    n=len(STATEMENT_PERIODS.get(i,{}))
     return {"status":status,"periods":0,"zero_periods":0,
             "exact":0,"different":0,"conflicting":0,"overlapping":0,
-            "no_reference":0,"invalid_rows":0}
+            "no_reference":0,"invalid_rows":0,
+            "invalid_reasons":dict.fromkeys(INVALID_REASONS,0),
+            "excluded_reasons":dict.fromkeys(EXCLUSION_REASONS,0),
+            "statement_periods":n,"statement_exact":0,"statement_different":0,
+            "statement_not_compared":n}
+
+
+def _row_group(row,kind,known):
+    """Return one of (status, reason, validated datum); never raw error text."""
+    if not isinstance(row,dict):
+        return "INVALID","STRUCTURE",None
+    form=row.get("form")
+    if not isinstance(form,str) or not form:
+        return "INVALID","FORMULAIRE_MANQUANT",None
+    if form not in ("10-K","10-Q","10-K/A","10-Q/A"):
+        return "EXCLUDED","FORMULAIRE_HORS_PERIMETRE",None
+    if any(row.get(k) in (None,"") for k in ("start","end","filed")):
+        return "INVALID","DATE_MANQUANTE",None
+    try:
+        start,end,filed=(day(row.get(k)) for k in ("start","end","filed"))
+    except (DataError,TypeError,ValueError,OverflowError):
+        return "INVALID","DATE_INVALIDE",None
+    if start>end:
+        return "INVALID","PERIODE_INVERSEE",None
+    if filed>known[:10]:
+        return "EXCLUDED","DEPOT_POSTERIEUR_CAPTURE",None
+    if end>filed:
+        # Could be a legitimate subsequent-event reporting context. We still
+        # refuse to compare it to closed historical periods.
+        return "EXCLUDED","FIN_PERIODE_APRES_DEPOT",None
+    if start<WINDOW_START or end>WINDOW_END[kind]:
+        return "EXCLUDED","FENETRE_HORS_PERIMETRE",None
+    if not 80<=((date.fromisoformat(end)-date.fromisoformat(start)).days+1)<=105:
+        return "EXCLUDED","DUREE_HORS_PERIMETRE",None
+    if not isinstance(row.get("accn"),str) or not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}",row["accn"]):
+        return "INVALID","ACCESSION_INVALIDE",None
+    try:
+        value=_amount(row.get("val"))
+    except (DataError,TypeError,ValueError,DecimalException,OverflowError):
+        return "INVALID","MONTANT_INVALIDE",None
+    return "ELIGIBLE",None,(start,end,value)
 
 
 def compare_concept(gaap,i,kind,known):
     """Compare only complete 80–105-day periods, exact USD/shares and filings.
 
     Deduplicate identical reports; refuse conflicting vintages or overlapping
-    periods. Never turn missing issuer events into zero. Do not select a latest
-    revision over a contrary value. Dates and amounts stay in memory.
+    periods. Never turn missing issuer events into zero. Report an exact-period
+    financial-statement comparison separately from announcement dates.
     """
     item=gaap.get(TAGS[kind])
     if item is None:
-        return blank_concept("CONCEPT_ABSENT")
+        return blank_concept("CONCEPT_ABSENT",i)
     if not isinstance(item,dict) or not isinstance(item.get("units"),dict):
-        return blank_concept("CONCEPT_INVALIDE")
+        return blank_concept("CONCEPT_INVALIDE",i)
     rows=item["units"].get("USD/shares")
     if rows is None:
-        return blank_concept("UNITE_NON_DISPONIBLE")
+        return blank_concept("UNITE_NON_DISPONIBLE",i)
     if not isinstance(rows,list):
-        return blank_concept("CONCEPT_INVALIDE")
-    result=blank_concept("AUCUNE_PERIODE_COMPARABLE")
+        return blank_concept("CONCEPT_INVALIDE",i)
+    result=blank_concept("AUCUNE_PERIODE_COMPARABLE",i)
     groups={}
     for row in rows:
-        try:
-            if not isinstance(row,dict):
-                raise DataError("Fait invalide")
-            if row.get("form") not in ("10-K","10-Q","10-K/A","10-Q/A"):
-                continue
-            start,end,filed=(day(row.get(k)) for k in ("start","end","filed"))
-            if not start<=end<=filed:
-                raise DataError("Chronologie invalide")
-            if filed>known[:10]:
-                continue  # never compare a filing not known at capture
-            if (start<WINDOW_START or end>WINDOW_END[kind] or
-                not 80<=((date.fromisoformat(end)-date.fromisoformat(start)).days+1)<=105):
-                continue
-            if not isinstance(row.get("accn"),str) or not re.fullmatch(r"[0-9]{10}-[0-9]{2}-[0-9]{6}",row["accn"]):
-                raise DataError("Dépôt invalide")
-            value=_amount(row.get("val"))
-            groups.setdefault((start,end),set()).add(value)
-        except (DataError,TypeError,ValueError,DecimalException,OverflowError):
+        mode,reason,datum=_row_group(row,kind,known)
+        if mode=="INVALID":
             result["invalid_rows"]+=1
+            result["invalid_reasons"][reason]+=1
+        elif mode=="EXCLUDED":
+            result["excluded_reasons"][reason]+=1
+        else:
+            start,end,value=datum
+            groups.setdefault((start,end),set()).add(value)
 
-    # No claim of fiscal-quarter identity for 80–105 day windows: they are
-    # diagnostic, independently reported periods. Refuse overlapping windows.
     periods=sorted(groups)
     result["periods"]=len(periods)
-    index=0 if kind=="DECLARED" else 2
+    statements=STATEMENT_PERIODS.get(i,{})
     for start,end in periods:
         values=groups[start,end]
         if len(values)!=1:
@@ -140,18 +212,22 @@ def compare_concept(gaap,i,kind,known):
             continue
         value=next(iter(values))
         result["zero_periods"]+=int(value==0)
-        refs=[Decimal(r[4]) for r in ANNOUNCEMENTS[i] if r[index] is not None and start<=r[index]<=end]
-        if not refs:
+        if (start,end) in statements:
+            ref=Decimal(statements[start,end][kind])
+            result["statement_exact" if value==ref else "statement_different"]+=1
+            result["statement_not_compared"]-=1
+        ref_total=_reference_amounts(i,kind,start,end)
+        if ref_total is None:
             result["no_reference"]+=1
-            continue
-        with localcontext() as ctx:
-            ctx.prec=80
-            ref_total=sum(refs,Decimal(0))
-        result["exact" if value==ref_total else "different"]+=1
-    if result["invalid_rows"] or result["conflicting"] or result["overlapping"] or result["different"]:
+        else:
+            result["exact" if value==ref_total else "different"]+=1
+    if (result["invalid_rows"] or result["conflicting"] or result["overlapping"]
+        or result["different"] or result["statement_different"]):
         result["status"]="ECARTS_OU_AMBIGUITES_A_EXAMINER"
     elif result["exact"]:
         result["status"]="CONCORDANCE_INDICATIVE_PARTIELLE"
+    elif result["statement_exact"]:
+        result["status"]="CONCORDANCE_ETAT_FINANCIER_PARTIELLE"
     elif result["periods"]:
         result["status"]="PERIODES_SANS_REFERENCE_COMPARABLE"
     return result
@@ -170,7 +246,8 @@ def _base(i):
             "announcements":len(refs),"declared_dates":sum(r[0] is not None for r in refs),
             "ex_dates":sum(r[3] is not None for r in refs),
             "ex_in_window":None,"ex_present":None,"ex_absent":None,"ex_outside":None,
-            "concepts":{k:blank_concept("CAPTURE_ABSENTE") for k in TAGS},
+            "concepts":{k:blank_concept("CAPTURE_ABSENTE",i) for k in TAGS},
+            "statement_announcements":statement_announcements(i),
             "qualified":False}
 
 
@@ -189,7 +266,7 @@ def _audit_one(conn,i,stamp):
             result["sec"]="CAPTURE_REVALIDEE"
         except (DataError,TypeError,KeyError,ValueError,DecimalException,OverflowError,RecursionError):
             result["sec"]="DERNIERE_CAPTURE_NON_RAPPROCHABLE"
-            result["concepts"]={k:blank_concept(result["sec"]) for k in TAGS}
+            result["concepts"]={k:blank_concept(result["sec"],i) for k in TAGS}
     row=_latest(conn,"TWELVE",i,stamp)
     if row is not None:
         try:
@@ -212,11 +289,12 @@ def audit_stock_documents(path,*,as_of=None):
     stamp=iso_time(as_of or datetime.now(timezone.utc).isoformat())
     def error(code):
         return [{**_base(i),"sec":code,"prices":code,
-                 "concepts":{k:blank_concept(code) for k in TAGS}} for i in PILOT]
+                 "concepts":{k:blank_concept(code,i) for k in TAGS}} for i in PILOT]
     if stamp[:10]<CATALOGUE_OBSERVED:
         reports=error("CATALOGUE_NON_ENCORE_OBSERVE")
         for r in reports:
-            r.update(announcements=None,declared_dates=None,ex_dates=None)
+            r.update(announcements=None,declared_dates=None,ex_dates=None,statement_announcements=None,
+                     concepts={k:blank_concept("CATALOGUE_NON_ENCORE_OBSERVE") for k in TAGS})
         return reports
     path=Path(path)
     if not path.is_file():
@@ -251,6 +329,17 @@ def interactive(store):
                   c["periods"],"/",c["zero_periods"],"/",c["exact"],"/",c["different"],"/",c["no_reference"])
             print("    Périodes contradictoires / chevauchantes / lignes invalides :",
                   c["conflicting"],"/",c["overlapping"],"/",c["invalid_rows"])
+            if c["invalid_rows"]:
+                print("    Motifs de rejet :", " | ".join(f"{reason}={n}" for reason,n in c["invalid_reasons"].items() if n))
+            if any(c["excluded_reasons"].values()):
+                print("    Exclusions du périmètre :", " | ".join(f"{reason}={n}" for reason,n in c["excluded_reasons"].items() if n))
+            if c["statement_periods"]:
+                print("    Périodes documentées par états financiers / concordances SEC / écarts / non comparées :",
+                      c["statement_periods"],"/",c["statement_exact"],"/",c["statement_different"],"/",c["statement_not_compared"])
+        statement=r["statement_announcements"]
+        if statement and statement["periods"]:
+            print("  Annonces de paiement vs états financiers (périodes / concordances / écarts / sans référence) :",
+                  statement["periods"],"/",statement["exact"],"/",statement["different"],"/",statement["no_reference"])
         if r["ex_in_window"] is not None:
             print("  Détachements explicitement datés dans fenêtre prix / présents / absents / hors fenêtre :",
                  r["ex_in_window"],"/",r["ex_present"],"/",r["ex_absent"],"/",r["ex_outside"])

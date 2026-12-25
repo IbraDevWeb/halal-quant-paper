@@ -115,6 +115,66 @@ class DocumentAudit(unittest.TestCase):
         c=audit.compare_concept({audit.TAGS["DECLARED"]:concept([fact(accn="not-valid")])},MSFT,"DECLARED",STAMP)
         self.assertEqual(c["invalid_rows"],1)
 
+    def test_statement_periods_are_separate_from_announcements(self):
+        periods=audit.STATEMENT_PERIODS[NVDA]
+        rows=[fact(NVDA,start=start,end=end,filed="2026-12-01",
+                   val=float(values["DECLARED"])) for (start,end),values in periods.items()]
+        self.seed(NVDA,{audit.TAGS["DECLARED"]:concept(rows)})
+        r=self.reports()[NVDA]
+        c=r["concepts"]["DECLARED"]
+        self.assertEqual((c["periods"],c["no_reference"],c["exact"]),(3,3,0))
+        self.assertEqual((c["statement_periods"],c["statement_exact"],c["statement_different"],
+                          c["statement_not_compared"]),(3,3,0,0))
+        self.assertEqual(c["status"],"CONCORDANCE_ETAT_FINANCIER_PARTIELLE")
+        self.assertEqual(r["declared_dates"],0)
+        self.assertEqual(r["ex_dates"],0)
+        self.assertEqual(r["statement_announcements"],{"periods":3,"exact":3,"different":0,"no_reference":0})
+        paid=r["concepts"]["CASH_PAID"]
+        self.assertEqual(paid["status"],"CONCEPT_ABSENT")
+        self.assertEqual(paid["statement_exact"],0)
+        self.assertEqual(paid["statement_not_compared"],3)
+        self.assertFalse(r["qualified"])
+
+    def test_statement_comparison_requires_exact_period_and_no_conflict(self):
+        start,end=next(iter(audit.STATEMENT_PERIODS[NVDA]))
+        rows=[fact(NVDA,start=start,end=end,filed="2026-05-30",val=Decimal("0.01"))]
+        # A conflicting value must not be resolved by selecting the reference.
+        rows.append(fact(NVDA,start=start,end=end,filed="2026-06-01",val=Decimal("0.02")))
+        c=audit.compare_concept({audit.TAGS["DECLARED"]:concept(rows)},NVDA,"DECLARED",STAMP)
+        self.assertEqual(c["conflicting"],1)
+        self.assertEqual(c["statement_exact"],0)
+        self.assertEqual(c["statement_not_compared"],3)
+        c=audit.compare_concept({audit.TAGS["DECLARED"]:concept(rows[1:])},NVDA,"DECLARED",STAMP)
+        self.assertEqual(c["statement_different"],1)
+        self.assertEqual(c["status"],"ECARTS_OU_AMBIGUITES_A_EXAMINER")
+        nonmatching=fact(NVDA,start="2026-01-27",end=end,filed="2026-05-30",val=Decimal("0.01"))
+        c=audit.compare_concept({audit.TAGS["DECLARED"]:concept([nonmatching])},NVDA,"DECLARED",STAMP)
+        self.assertEqual((c["periods"],c["statement_exact"],c["statement_not_compared"]),(1,0,3))
+
+    def test_invalid_reason_classes_and_excluded_periods(self):
+        missing=fact();del missing["start"]
+        bad=[None,{},missing,fact(start="not-a-date"),fact(start="2026-04-01"),
+             fact(accn="synthetic-private-invalid"),fact(val="invalid-private-amount")]
+        excluded=[fact(form="8-K"),fact(filed="2026-12-26"),
+                  fact(end="2026-06-30",filed="2026-04-30"),
+                  fact(start="2025-12-31"),fact(end="2026-06-30",filed="2026-07-30")]
+        self.seed(MSFT,{audit.TAGS["DECLARED"]:concept(bad+excluded+[fact()])})
+        c=self.reports()[MSFT]["concepts"]["DECLARED"]
+        self.assertEqual(c["invalid_rows"],7)
+        self.assertEqual(set(c["invalid_reasons"].values()),{1})
+        self.assertEqual(set(c["excluded_reasons"].values()),{1})
+        self.assertEqual((c["periods"],c["exact"]),(1,1))
+        self.assertNotIn("private-invalid",str(c))
+        self.assertNotIn("private-amount",str(c))
+        self.assertEqual(c["status"],"ECARTS_OU_AMBIGUITES_A_EXAMINER")
+
+    def test_post_filing_not_invalid_nor_compared(self):
+        row=fact(end="2026-04-30",filed="2026-04-01")
+        c=audit.compare_concept({audit.TAGS["DECLARED"]:concept([row])},MSFT,"DECLARED",STAMP)
+        self.assertEqual(c["invalid_rows"],0)
+        self.assertEqual(c["excluded_reasons"]["FIN_PERIODE_APRES_DEPOT"],1)
+        self.assertEqual(c["periods"],0)
+
     def test_json_decimals_exact_and_duplicate_key_rejected(self):
         self.assertEqual(audit.exact_json(b'{"x":0.27000000000001}')["x"],Decimal("0.27000000000001"))
         with self.assertRaises(DataError):
@@ -154,6 +214,8 @@ class DocumentAudit(unittest.TestCase):
     def test_future_catalogue_or_absent_and_tamper(self):
         self.assertEqual(self.reports(OLD)[MSFT]["sec"],"CATALOGUE_NON_ENCORE_OBSERVE")
         self.assertIsNone(self.reports(OLD)[MSFT]["announcements"])
+        self.assertIsNone(self.reports(OLD)[NVDA]["statement_announcements"])
+        self.assertEqual(self.reports(OLD)[NVDA]["concepts"]["DECLARED"]["statement_periods"],0)
         self.seed(MSFT,{})
         with self.store.connect() as c:
             c.execute("DROP TRIGGER captures_no_update")

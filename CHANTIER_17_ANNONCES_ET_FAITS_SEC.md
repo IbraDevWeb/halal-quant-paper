@@ -22,3 +22,19 @@
 ## Limites
 
 Il s'agit d'une concordance indicative entre annonces et dépôts du même émetteur, non d'une preuve indépendante ni d'un registre d'événements complet. Les versements réels, dates de détachement non documentées, fractionnements, exhaustivité, traitements effectifs du fournisseur de prix et période hors couverture restent à établir. Rien ne qualifie un actif, ses prix, sa conformité religieuse ou son exécution. Le paper trading prospectif reste bloqué. La recette effective dépend des faits disponibles dans les archives locales, non consultées pendant les tests du code.
+
+## Complément — états financiers trimestriels NVIDIA
+
+Références publiques consultées le 25/12/2026 : états consolidés des capitaux propres (Consolidated Statements of Shareholders' Equity) des trois formulaires 10-Q de NVIDIA. La ligne des dividendes en espèces par action ordinaire indique explicitement les montants déclarés et versés ensemble. Les périodes ci-dessous commencent le lendemain du solde d'ouverture daté et se terminent à la date du solde de clôture.
+
+| Période fiscale exacte (bornes inclusives) | USD par action ordinaire, déclarés et versés selon le tableau | Dépôt public de l'émetteur |
+|---|---:|---|
+| 26/01–26/04/2026 | 0,01 | [10-Q au 26/04/2026](https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/nvda-20260426.htm) |
+| 27/04–26/07/2026 | 0,25 | [10-Q au 26/07/2026](https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/nvda-20260726.htm) |
+| 27/07–25/10/2026 | 0,25 | [10-Q au 25/10/2026](https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm) |
+
+Ces trois montants trimestriels concordent avec la somme des annonces de versements du catalogue sur les mêmes périodes (3/3 rapprochements entre documents publics du même émetteur). Cela ne prouve ni le jour individuel du paiement effectif ni la date juridique des déclarations ; aucune date de détachement ou de déclaration n'est déduite des dates d'annonce, d'enregistrement ou de publication.
+
+L'option 18 conserve séparément les comparaisons par annonces et les comparaisons aux états financiers. Elle requiert les bornes fiscales **exactement identiques** et les mêmes règles de validation des faits locaux (unité, non-chevauchement, absence de conflit, chronologie, montant décimal exact). Les périodes non comparées ou les concepts absents restent non établis. Le compteur public/public n'est pas un compteur de concordances avec les captures locales. Aucun rapprochement local ne peut être présumé avant le résultat de l'audit sur le poste.
+
+Le diagnostic distingue les motifs d'invalidité (structure, formulaire manquant, date manquante ou invalide, période inversée, accession ou montant invalide) des exclusions de périmètre (type de formulaire, dépôt postérieur à la capture, fin de période postérieure au dépôt, bornes ou durée hors périmètre). Une période dont la fin est postérieure au dépôt peut relever d'un contexte de fait prospectif ou d'événement ultérieur ; elle n'est plus comptée comme intrinsèquement invalide pour ce seul motif et n'entre jamais dans le rapprochement historique. Les compteurs portent sur le premier motif rencontré pour chaque ligne, sans divulgation de son contenu. Aucun de ces diagnostics ne constitue une tolérance d'acceptation. Le contrôle reste hors ligne, en lecture seule et sans autorisation de marché.
