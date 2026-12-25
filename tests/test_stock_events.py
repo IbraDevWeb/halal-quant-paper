@@ -114,80 +114,131 @@ class StockEvents(unittest.TestCase):
         for field in ("ISIN","Code","Exchange","Currency","Type"):
             self.assertEqual(se.parse_identity(json.dumps([identity(I,**{field:"bad"})]).encode(),I),se.NO_MATCH)
 
-    def test_alternate_all_four_within_one_sixteen_call_reservation(self):
+    def mapping(self,i,**updates):
+        row={"symbol":i.split(":")[1]+".US","isin":se.ISINS[i],
+             "cusip":se.ISINS[i][2:-1],"cik":PILOT[i],**updates}
+        return {"meta":{"total":1,"limit":100,"offset":0},"data":[row],"links":{"next":None}}
+
+    def incomplete_search(self,url,key):
+        p=urlsplit(url)
+        if p.path.startswith("/api/search/"):
+            self.calls.append(p.path)
+            i="XNAS:"+p.path.rsplit("/",1)[1]
+            return json.dumps([identity(i,ISIN=None)]).encode()
+        if p.path=="/api/id-mapping":
+            self.calls.append(p.path)
+            q=parse_qs(p.query)
+            self.assertEqual(q["api_token"],[KEY])
+            self.assertEqual(q["page[limit]"],["100"])
+            self.assertEqual(q["page[offset]"],["0"])
+            i="XNAS:"+q["filter[symbol]"][0].removesuffix(".US")
+            return json.dumps(self.mapping(i)).encode()
+        return self.retrieve(url,key)
+
+    def test_mapping_all_four_within_one_sixteen_call_reservation(self):
         diagnostics={}
-        def incomplete(url,key):
-            p=urlsplit(url)
-            if p.path.rsplit("/",1)[1] in se.ISINS.values():
-                self.calls.append(p.path)
-                return b"[]"
-            return self.retrieve(url,key)
-        ids,events,_=self.run_batch(retrieve=incomplete,allow_alternate=True,diagnostics=diagnostics)
+        ids,events,_=self.run_batch(retrieve=self.incomplete_search,allow_mapping=True,diagnostics=diagnostics)
         self.assertEqual(set(ids.values()),{se.MATCH})
         self.assertEqual(set(events.values()),{se.READY})
         self.assertEqual(len(self.calls),16)
         for i in se.ISINS:
-            self.assertEqual(diagnostics[i],[("ISIN",("RECHERCHE_VIDE",)),("SYMBOLE",("CHAMPS_EXACTS_PRIMAIRE_DECLARE",))])
-        self.assertTrue(all("/search/" in p for p in self.calls[:8]))
+            self.assertEqual(diagnostics[i],[("SYMBOLE",("ISIN_NON_RENSEIGNE",)),
+                ("MAPPING",("MAPPING_SYMBOLE_ISIN_EXACTS","CUSIP_CORRESPONDANT","CIK_CORRESPONDANT"))])
+        self.assertEqual(self.calls[:8:2],["/api/search/"+i.split(":")[1] for i in se.ISINS])
+        self.assertEqual(self.calls[1:8:2],["/api/id-mapping"]*4)
         self.assertTrue(se.already_reserved(self.event_path,NOW.date()))
-        ids,events,_=self.run_batch(retrieve=incomplete,allow_alternate=True)
+        ids,events,_=self.run_batch(retrieve=self.incomplete_search,allow_mapping=True)
         self.assertEqual(set(ids.values()),{se.ALREADY})
         self.assertEqual(len(self.calls),16)
+        with closing(sqlite3.connect(self.event_path)) as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM stock_events").fetchone()[0],8)
+        self.assertNotIn(KEY.encode(),self.event_path.read_bytes())
 
-    def test_missing_primary_only_may_be_rechecked_no_waiver(self):
+    def test_missing_primary_cannot_use_mapping(self):
         for v in (None,""):
             row=identity(I,isPrimary=v)
             self.assertEqual(se.identity_diagnostic(json.dumps([row]).encode(),I),
-                             (se.NO_MATCH,("PRIMAIRE_NON_RENSEIGNE",),True))
-        row=identity(I)
+                             (se.NO_MATCH,("PRIMAIRE_NON_RENSEIGNE",),False))
+        row=identity(I,ISIN=None)
         del row["isPrimary"]
         diag={}
         def incomplete(url,key):
             self.calls.append(urlsplit(url).path)
             return json.dumps([row]).encode()
-        ids,events,_=self.run_batch(retrieve=incomplete,allow_alternate=True,diagnostics=diag)
+        ids,events,_=self.run_batch(retrieve=incomplete,allow_mapping=True,diagnostics=diag)
         self.assertEqual(ids[I],se.NO_MATCH)
-        self.assertEqual(len(self.calls),2)
+        self.assertEqual(len(self.calls),1)
         self.assertEqual(set(events.values()),{se.NOT_ATTEMPTED})
-        self.assertEqual(diag[I],[("ISIN",("PRIMAIRE_NON_RENSEIGNE",)),("SYMBOLE",("PRIMAIRE_NON_RENSEIGNE",))])
+        self.assertEqual(diag[I],[("SYMBOLE",("ISIN_NON_RENSEIGNE","PRIMAIRE_NON_RENSEIGNE"))])
 
-    def test_alternate_exact_primary_resolves_missing_field(self):
-        diag={}
-        def missing_once(url,key):
-            if urlsplit(url).path.endswith(se.ISINS[I]):
-                self.calls.append(urlsplit(url).path)
-                row=identity(I)
-                del row["isPrimary"]
-                return json.dumps([row]).encode()
-            return self.retrieve(url,key)
-        ids,events,_=self.run_batch(retrieve=missing_once,allow_alternate=True,diagnostics=diag)
-        self.assertEqual(set(ids.values()),{se.MATCH})
-        self.assertEqual(set(events.values()),{se.READY})
-        self.assertEqual(len(self.calls),13)
-        self.assertEqual(diag[I],[("ISIN",("PRIMAIRE_NON_RENSEIGNE",)),("SYMBOLE",("CHAMPS_EXACTS_PRIMAIRE_DECLARE",))])
+    def test_mapping_failure_stops_before_events(self):
+        for n,(change,reason) in enumerate((
+            ({"isin":None},"MAPPING_ISIN_NON_RENSEIGNE"),
+            ({"isin":"other"},"MAPPING_ISIN_NON_CORRESPONDANT"),
+            ({"symbol":"OTHER.US"},"MAPPING_SYMBOLE_NON_CORRESPONDANT"),
+            ({"cusip":"other"},"MAPPING_CUSIP_NON_CORRESPONDANT"),
+            ({"cik":"1"},"MAPPING_CIK_NON_CORRESPONDANT"),
+        )):
+            self.event_path=self.path.parent/f"mappingbad{n}.sqlite"
+            def conflict(url,key):
+                if urlsplit(url).path=="/api/id-mapping":
+                    self.calls.append("/api/id-mapping")
+                    return json.dumps(self.mapping(I,**change)).encode()
+                return self.incomplete_search(url,key)
+            before=len(self.calls)
+            diag={}
+            ids,events,_=self.run_batch(retrieve=conflict,allow_mapping=True,diagnostics=diag)
+            self.assertEqual(ids[I],se.NO_MATCH)
+            self.assertEqual(set(events.values()),{se.NOT_ATTEMPTED})
+            self.assertEqual(len(self.calls)-before,2)
+            self.assertEqual(diag[I][-1],("MAPPING",(reason,)))
 
-    def test_rollover_before_alternate_no_second_query(self):
+    def test_mapping_shape_and_uniqueness(self):
+        def parse(obj):
+            return se.mapping_diagnostic(json.dumps(obj).encode(),I)
+        self.assertEqual(parse(self.mapping(I))[:1],(se.MATCH,))
+        self.assertEqual(parse(self.mapping(I,cusip=None,cik=None)),
+            (se.MATCH,("MAPPING_SYMBOLE_ISIN_EXACTS","CUSIP_NON_RENSEIGNE","CIK_NON_RENSEIGNE")))
+        self.assertEqual(parse(self.mapping(I,cik=PILOT[I].lstrip("0")))[0],se.MATCH)
+        empty=self.mapping(I)
+        empty["data"]=[]
+        empty["meta"]["total"]=0
+        self.assertEqual(parse(empty),(se.NO_MATCH,("MAPPING_VIDE",)))
+        for mode in ("total","duplicate","next"):
+            obj=self.mapping(I)
+            if mode=="total": obj["meta"]["total"]=2
+            elif mode=="duplicate": obj["data"]*=2
+            else: obj["links"]["next"]="https://example.test/page2"
+            self.assertEqual(parse(obj),(se.AMBIGUOUS,("MAPPING_MULTIPLE_OU_PAGINE",)))
+        for mode in ("shape","offset","inconsistent","boolean","limit"):
+            obj=self.mapping(I)
+            if mode=="shape": del obj["links"]
+            elif mode=="offset": obj["meta"]["offset"]=100
+            elif mode=="inconsistent": obj["meta"]["total"]=0
+            elif mode=="boolean": obj["meta"]["total"]=True
+            else: obj["meta"]["limit"]=101
+            with self.assertRaises(DataError):
+                parse(obj)
+
+    def test_rollover_before_mapping_no_second_query(self):
         ticks=[NOW]*3+[NOW+timedelta(days=1)]*3
         diag={}
-        def empty(url,key):
-            self.calls.append(urlsplit(url).path)
-            return b"[]"
-        ids,events,_=self.run_batch(retrieve=empty,allow_alternate=True,diagnostics=diag,clock=lambda:ticks.pop(0))
+        ids,events,_=self.run_batch(retrieve=self.incomplete_search,allow_mapping=True,diagnostics=diag,clock=lambda:ticks.pop(0))
         self.assertEqual(len(self.calls),1)
         self.assertEqual(ids[I],"JOUR_UTC_CHANGE")
         self.assertEqual(set(events.values()),{se.NOT_ATTEMPTED})
-        self.assertEqual(diag[I],[( "ISIN",("RECHERCHE_VIDE",)),("SYMBOLE",("JOUR_UTC_CHANGE",))])
+        self.assertEqual(diag[I],[("SYMBOLE",("ISIN_NON_RENSEIGNE",)),("MAPPING",("JOUR_UTC_CHANGE",))])
 
-    def test_explicit_mismatch_stops_even_with_alternate_authorized(self):
+    def test_explicit_mismatch_stops_even_with_mapping_authorized(self):
         diag={}
         def conflict(url,key):
             self.calls.append(urlsplit(url).path)
             return json.dumps([identity(I,isPrimary=False,ISIN="wrong")]).encode()
-        ids,events,_=self.run_batch(retrieve=conflict,allow_alternate=True,diagnostics=diag)
+        ids,events,_=self.run_batch(retrieve=conflict,allow_mapping=True,diagnostics=diag)
         self.assertEqual(ids[I],se.NO_MATCH)
         self.assertEqual(set(events.values()),{se.NOT_ATTEMPTED})
         self.assertEqual(len(self.calls),1)
-        self.assertEqual(diag[I],[("ISIN",("ISIN_NON_CORRESPONDANT","PRIMAIRE_NON_DECLARE"))])
+        self.assertEqual(diag[I],[("SYMBOLE",("ISIN_NON_CORRESPONDANT","PRIMAIRE_NON_DECLARE"))])
         self.assertNotIn("wrong",str(diag))
 
     def test_missing_identity_fields_are_not_accepted(self):
@@ -195,7 +246,7 @@ class StockEvents(unittest.TestCase):
             row=identity(I)
             del row[field]
             self.assertEqual(se.identity_diagnostic(json.dumps([row]).encode(),I),
-                             (se.NO_MATCH,(label+"_NON_RENSEIGNE",),True))
+                             (se.NO_MATCH,(label+"_NON_RENSEIGNE",),field=="ISIN"))
         for flag in (1,"true",[],{}):
             self.assertEqual(se.identity_diagnostic(json.dumps([identity(I,isPrimary=flag)]).encode(),I),
                              (se.NO_MATCH,("PRIMAIRE_FORMAT_NON_RECONNU",),False))
@@ -210,37 +261,85 @@ class StockEvents(unittest.TestCase):
             self.assertEqual(se.identity_diagnostic(json.dumps(rows).encode(),I),
                              (se.AMBIGUOUS,(reason,),False))
 
-    def test_no_us_listing_diagnostic_can_try_symbol(self):
+    def test_no_us_listing_diagnostic_cannot_use_mapping(self):
         row=identity(I,Exchange="BA",Currency="ARS")
         self.assertEqual(se.identity_diagnostic(json.dumps([row]).encode(),I),
-                         (se.NO_MATCH,("COTATION_SYMBOLE_US_NON_RETROUVEE",),True))
+                         (se.NO_MATCH,("COTATION_SYMBOLE_US_NON_RETROUVEE",),False))
         row=identity(I,Code="OTHER")
         self.assertEqual(se.identity_diagnostic(json.dumps([row]).encode(),I),
                          (se.NO_MATCH,("ISIN_US_AVEC_AUTRE_SYMBOLE",),False))
 
-    def test_alternate_quota_failure_no_events(self):
+    def test_mapping_quota_failure_no_events(self):
         diag={}
         def limited(url,key):
+            if "/search/" in url:
+                return self.incomplete_search(url,key)
             self.calls.append(urlsplit(url).path)
-            if len(self.calls)==1:
-                return b"[]"
             raise DataError(se.QUOTA)
-        ids,events,_=self.run_batch(retrieve=limited,allow_alternate=True,diagnostics=diag)
+        ids,events,_=self.run_batch(retrieve=limited,allow_mapping=True,diagnostics=diag)
         self.assertEqual(ids[I],se.QUOTA)
         self.assertEqual(set(events.values()),{se.NOT_ATTEMPTED})
-        self.assertEqual(diag[I],[("ISIN",("RECHERCHE_VIDE",)),("SYMBOLE",(se.QUOTA,))])
+        self.assertEqual(diag[I],[("SYMBOLE",("ISIN_NON_RENSEIGNE",)),("MAPPING",(se.QUOTA,))])
         self.assertEqual(len(self.calls),2)
 
-    def test_no_alternate_on_invalid_body_or_without_optin(self):
-        for n,raw in enumerate((b"[]",b'{"error":"private example"}')):
-            self.event_path=self.path.parent/f"noalt{n}.sqlite"
+    def test_no_mapping_on_invalid_empty_body_or_without_optin(self):
+        for n,raw in enumerate((json.dumps([identity(I,ISIN=None)]).encode(),
+                                b'{"error":"private example"}',b"[]")):
+            self.event_path=self.path.parent/f"nomap{n}.sqlite"
             def bad(url,key):
                 self.calls.append(urlsplit(url).path)
                 return raw
             before=len(self.calls)
-            ids,events,_=self.run_batch(retrieve=bad,allow_alternate=(n==1))
+            ids,events,_=self.run_batch(retrieve=bad,allow_mapping=(n!=0))
             self.assertEqual(len(self.calls)-before,1)
             self.assertEqual(set(events.values()),{se.NOT_ATTEMPTED})
+
+    def test_mapping_only_probe_does_not_change_event_reservation(self):
+        se.reserve(self.event_path,NOW.date())
+        before=self.event_path.read_bytes()
+        ledger=self.path.parent/se.MAPPING_LEDGER
+        options=dict(authorized=True,same_account=True,retrieve=self.incomplete_search,clock=lambda:NOW)
+        ids,diag=se.run_mapping_probe(ledger,KEY,**options)
+        self.assertEqual(set(ids.values()),{se.MATCH})
+        self.assertEqual(self.calls,["/api/id-mapping"]*4)
+        self.assertEqual(self.event_path.read_bytes(),before)
+        self.assertTrue(se.already_reserved(ledger,NOW.date()))
+        with closing(sqlite3.connect(ledger)) as c:
+            self.assertEqual(c.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(),[("batches",)])
+        self.assertNotIn(KEY.encode(),ledger.read_bytes())
+        for isin in se.ISINS.values():
+            self.assertNotIn(isin.encode(),ledger.read_bytes())
+        ids,diag=se.run_mapping_probe(ledger,KEY,**options)
+        self.assertEqual(set(ids.values()),{se.ALREADY})
+        self.assertEqual(diag,{})
+        self.assertEqual(len(self.calls),4)
+
+    def test_mapping_probe_stops_on_incomplete_and_requires_opt_in(self):
+        ledger=self.path.parent/se.MAPPING_LEDGER
+        for kwargs in ({"authorized":False,"same_account":True},{"authorized":True,"same_account":False}):
+            with self.assertRaises(DataError):
+                se.run_mapping_probe(ledger,KEY,retrieve=self.incomplete_search,clock=lambda:NOW,**kwargs)
+        self.assertFalse(ledger.exists())
+        self.assertEqual(self.calls,[])
+        def missing(url,key):
+            self.calls.append(urlsplit(url).path)
+            return json.dumps(self.mapping(I,isin=None)).encode()
+        ids,diag=se.run_mapping_probe(ledger,KEY,authorized=True,same_account=True,retrieve=missing,clock=lambda:NOW)
+        self.assertEqual(ids[I],se.NO_MATCH)
+        self.assertEqual(list(ids.values()).count(se.NOT_ATTEMPTED),3)
+        self.assertEqual(self.calls,["/api/id-mapping"])
+        self.assertFalse(self.event_path.exists())
+
+    def test_mapping_interactive_decline_and_preflight(self):
+        with patch("builtins.input",return_value="non"),patch.object(se,"secret",side_effect=AssertionError),redirect_stdout(io.StringIO()):
+            se.interactive_mapping(self.store)
+        ledger=self.path.parent/se.MAPPING_LEDGER
+        self.assertFalse(ledger.exists())
+        se.reserve(ledger,NOW.date(),schema=se.MAPPING_SCHEMA)
+        with patch.object(se,"datetime") as dt,patch("builtins.input",side_effect=AssertionError),patch.object(se,"secret",side_effect=AssertionError),redirect_stdout(io.StringIO()) as out:
+            dt.now.return_value=NOW
+            se.interactive_mapping(self.store)
+        self.assertIn("déjà tenté",out.getvalue())
 
     def test_preflight_already_reserved_requires_no_key_or_confirmation(self):
         se.reserve(self.event_path,NOW.date())
